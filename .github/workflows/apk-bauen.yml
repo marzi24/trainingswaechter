@@ -1,0 +1,106 @@
+# Baut automatisch die APK, sobald Code auf GitHub hochgeladen wird
+# (oder per Knopf "Run workflow" im Reiter "Actions").
+name: APK bauen
+
+on:
+  push:
+  workflow_dispatch:
+
+# Erlaubt dem Bauauftrag, das Release "Neueste Version" anzulegen
+permissions:
+  contents: write
+
+# Nie zwei Bauaufträge für denselben Zweig gleichzeitig (sonst könnten beim
+# allerersten Lauf zwei verschiedene Schlüssel entstehen)
+concurrency:
+  group: apk-bauen-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v4
+
+      - name: Java 17 einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@v4
+
+      # Signaturschlüssel: liegt nur verschlüsselt im Repository (app/signing/release.keystore.enc).
+      # Beim allerersten Lauf wird er erzeugt, verschlüsselt und abgelegt.
+      # Entschlüsselt wird er nur hier im Bau mit dem GitHub-Secret SIGNIER_PASSWORT.
+      - name: Signaturschlüssel vorbereiten
+        env:
+          SIGNIER_PASSWORT: ${{ secrets.SIGNIER_PASSWORT }}
+        run: |
+          if [ -z "$SIGNIER_PASSWORT" ]; then
+            if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+              echo "::error::Das GitHub-Secret SIGNIER_PASSWORT fehlt (Settings → Secrets and variables → Actions)."
+              exit 1
+            fi
+            echo "::warning::Kein SIGNIER_PASSWORT – Testbau ohne Signatur (nur zum Prüfen des Codes)."
+            exit 0
+          fi
+          if [ ! -f app/signing/release.keystore.enc ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::warning::Der Schlüssel wird nur auf main eingerichtet – Testbau ohne Signatur."
+            exit 0
+          fi
+          if [ ! -f app/signing/release.keystore.enc ]; then
+            echo "Erster Lauf: neuen Signaturschlüssel erzeugen"
+            keytool -genkeypair -keystore app/release.keystore -storetype PKCS12 \
+              -storepass "$SIGNIER_PASSWORT" -keypass "$SIGNIER_PASSWORT" \
+              -alias trainingswaechter -keyalg RSA -keysize 4096 -validity 20000 \
+              -dname "CN=Trainingswaechter, O=Privat, C=DE"
+            mkdir -p app/signing
+            openssl enc -aes-256-cbc -pbkdf2 -iter 300000 -salt \
+              -in app/release.keystore -out app/signing/release.keystore.enc -pass env:SIGNIER_PASSWORT
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add app/signing/release.keystore.enc
+            git commit -m "Verschlüsselten Signaturschlüssel abgelegt"
+            git push
+          else
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 \
+              -in app/signing/release.keystore.enc -out app/release.keystore -pass env:SIGNIER_PASSWORT
+          fi
+
+      - name: APK bauen
+        env:
+          SIGNIER_PASSWORT: ${{ secrets.SIGNIER_PASSWORT }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease
+          rm -f app/release.keystore
+          # Testbau ohne Signatur: Datei für den nächsten Schritt umbenennen
+          if [ -f app/build/outputs/apk/release/app-release-unsigned.apk ]; then
+            mv app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-release.apk
+          fi
+
+      - name: APK zum Download bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Trainingswaechter-APK
+          path: app/build/outputs/apk/release/app-release.apk
+
+      # Legt die APK als Release "Neueste Version" ab – direkt vom Handy herunterladbar:
+      # https://github.com/<dein-name>/trainingswaechter/releases/latest
+      - name: Als Release "Neueste Version" veröffentlichen
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep -oP "versionName = '\K[^']+" app/build.gradle)
+          FILE="Trainingswaechter-${VERSION}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$FILE"
+          gh release delete neueste --yes --cleanup-tag || true
+          gh release create neueste "$FILE" \
+            --target "${GITHUB_SHA}" \
+            --title "Trainingswächter ${VERSION}" \
+            --notes "Version ${VERSION}, automatisch gebaut aus Commit ${GITHUB_SHA::7}. Auf dem Handy ${FILE} antippen und installieren (bei Updates über die installierte Version drüber)." \
+            --latest
