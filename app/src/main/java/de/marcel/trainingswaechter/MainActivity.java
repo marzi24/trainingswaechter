@@ -122,6 +122,7 @@ public class MainActivity extends Activity {
 
         navigationBauen();
         if (savedInstanceState != null) tab = savedInstanceState.getInt(STATE_TAB, TAB_TRAINING);
+        else extrasAuswerten(getIntent());
         zeigeTab(tab);
     }
 
@@ -131,7 +132,21 @@ public class MainActivity extends Activity {
         if (intent != null && intent.getBooleanExtra(EXTRA_TRAINING, false)) {
             seite = SEITE_KEINE;
             zeigeTab(TAB_TRAINING);
+        } else if (intent != null && intent.hasExtra("tab")) {
+            extrasAuswerten(intent);
+            zeigeTab(tab);
         }
+    }
+
+    /** Direkt einen Reiter/eine Seite öffnen (für die automatischen Screenshots). */
+    private void extrasAuswerten(Intent i) {
+        if (i == null || !i.hasExtra("tab")) return;
+        tab = Math.max(0, Math.min(TAB_NAMEN.length - 1, i.getIntExtra("tab", TAB_TRAINING)));
+        fortschrittArt = i.getIntExtra("art", 0);
+        seite = i.getIntExtra("seite", SEITE_KEINE);
+        if (seite == SEITE_BEARBEITEN) seite = SEITE_KEINE;
+        String p = i.getStringExtra("param");
+        seitenParam = p == null ? "" : p;
     }
 
     @Override
