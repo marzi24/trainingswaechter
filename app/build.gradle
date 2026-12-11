@@ -1,0 +1,66 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace = 'de.marcel.trainingswaechter'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'de.marcel.trainingswaechter'
+        // Android 9 oder neuer (für Health Connect und den Schlüsselwechsel)
+        minSdk = 28
+        targetSdk = 35
+        versionCode = 1
+        versionName = '1.0'
+    }
+
+    // Signatur: Der Schlüssel liegt NICHT im Repository. GitHub entschlüsselt ihn beim Bauen
+    // mit dem Secret SIGNIER_PASSWORT (siehe .github/workflows/apk-bauen.yml).
+    // Jeder Bau wird gleich unterschrieben, damit Updates über die installierte Version
+    // drüber installiert werden können (deine Daten bleiben dabei erhalten).
+    def signierPasswort = System.getenv('SIGNIER_PASSWORT')
+    def schluessel = file('release.keystore')
+    signingConfigs {
+        fest {
+            if (schluessel.exists() && signierPasswort) {
+                storeFile = schluessel
+                storePassword = signierPasswort
+                keyAlias = 'trainingswaechter'
+                keyPassword = signierPasswort
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            debuggable = false
+            if (schluessel.exists() && signierPasswort) signingConfig = signingConfigs.fest
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+dependencies {
+    // Health Connect: liest Läufe, Radtouren, Puls und Kalorien von der Galaxy Watch
+    // (Samsung Health gibt sie an Health Connect weiter). Nur lesen, nie schreiben.
+    implementation 'androidx.health.connect:connect-client:1.1.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+}

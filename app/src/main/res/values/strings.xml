@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Voller Name, wird in der App angezeigt -->
+    <string name="app_name">Trainingswächter</string>
+    <!-- Kurzer Name unter dem Symbol auf dem Startbildschirm -->
+    <string name="app_label_kurz">Training</string>
+</resources>

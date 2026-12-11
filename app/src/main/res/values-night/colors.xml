@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Farben im dunklen Modus (Android wählt sie automatisch, wenn das Handy auf „Dunkel“ steht) -->
+<resources>
+    <color name="primary">#FF7A33</color>
+    <color name="primary_dark">#B8440A</color>
+    <color name="primary_soft">#3B2416</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="bg">#100E0C</color>
+    <color name="card">#1C1916</color>
+    <color name="surface2">#2A2622</color>
+    <color name="text">#F2EEEA</color>
+    <color name="text_secondary">#A69E95</color>
+    <color name="line">#302B26</color>
+    <color name="ok">#3CCB7F</color>
+    <color name="ok_soft">#163626</color>
+    <color name="warn">#F5A524</color>
+    <color name="warn_soft">#3A2C12</color>
+    <color name="danger">#FF6467</color>
+    <color name="danger_soft">#3D1E20</color>
+    <color name="gold">#F2C14E</color>
+    <color name="gold_soft">#3A3015</color>
+    <color name="nav_bg">#1C1916</color>
+    <color name="hero_start">#E8590C</color>
+    <color name="hero_end">#8A2E06</color>
+    <color name="on_hero_soft">#2EFFFFFF</color>
+    <color name="ripple">#22FFFFFF</color>
+</resources>

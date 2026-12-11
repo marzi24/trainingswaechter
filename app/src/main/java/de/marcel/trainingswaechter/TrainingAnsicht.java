@@ -1,0 +1,946 @@
+package de.marcel.trainingswaechter;
+
+import android.app.AlertDialog;
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.text.method.DigitsKeyListener;
+import android.view.Gravity;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Das laufende Training (oder ein früheres Training im Bearbeiten-Modus):
+ * Übungen mit ihren Sätzen, Abhaken, Pausen-Timer, Training beenden.
+ *
+ * Beim Tippen wird der Bildschirm NICHT neu aufgebaut (sonst ginge die Tastatur zu) –
+ * die Werte landen direkt im Training und werden gespeichert.
+ */
+final class TrainingAnsicht {
+
+    private final MainActivity a;
+    private final Daten d;
+    private final Daten.Training t;
+    private final boolean bearbeiten;
+
+    // Für die Anzeige, die jede Sekunde aufgefrischt wird
+    private TextView laufzeit;
+    private LinearLayout pausenKarte;
+    private TextView pausenZeit;
+    private TextView pausenTitel;
+    private LinearLayout pausenBalken;
+    private View pausenFuellung;
+    private boolean pauseSichtbar = false;
+
+    TrainingAnsicht(MainActivity a, Daten.Training t, boolean bearbeiten) {
+        this.a = a;
+        this.d = a.daten;
+        this.t = t;
+        this.bearbeiten = bearbeiten;
+    }
+
+    private void speichern() {
+        if (!bearbeiten) d.speichern();
+    }
+
+    // ------------------------------------------------------------------ Aufbau
+
+    void bauen(LinearLayout root) {
+        Context c = a;
+        // Kopf: Name (antippen zum Umbenennen) und Laufzeit
+        LinearLayout kopf = Ui.zeile(c);
+        kopf.setPadding(Ui.dp(c, 4), Ui.dp(c, 14), 0, Ui.dp(c, 10));
+        LinearLayout links = Ui.spalte(c);
+        if (bearbeiten) {
+            TextView zurueck = Ui.text(c, "‹ Abbrechen", 14, R.color.primary, true);
+            zurueck.setPadding(0, 0, 0, Ui.dp(c, 6));
+            zurueck.setOnClickListener(v -> bearbeitungAbbrechen(a));
+            links.addView(zurueck);
+        }
+        TextView name = Ui.text(c, t.name.isEmpty() ? "Training" : t.name, 26, R.color.text, true);
+        name.setOnClickListener(v -> umbenennen());
+        links.addView(name);
+        laufzeit = Ui.text(c, "", 14, R.color.text_secondary, false);
+        laufzeit.setFontFeatureSettings("tnum");
+        links.addView(laufzeit);
+        kopf.addView(links, Ui.gewicht(1));
+        if (!bearbeiten) {
+            TextView fertig = Ui.knopf(c, "Beenden", true, R.drawable.ic_check);
+            fertig.setOnClickListener(v -> beendenFragen());
+            kopf.addView(fertig, Ui.klein());
+        }
+        root.addView(kopf, Ui.breit());
+
+        if (bearbeiten) zeitKarte(root);
+        else pausenKarteBauen(root);
+
+        if (t.eintraege.isEmpty()) {
+            LinearLayout leer = Ui.karte(root);
+            leer.addView(Ui.text(c, "Noch keine Übung", 16, R.color.text, true));
+            TextView h = Ui.hinweis(c, "Füge unten die erste Übung hinzu. Die App merkt sich deine Werte "
+                    + "und schlägt sie beim nächsten Mal vor.");
+            h.setPadding(0, Ui.dp(c, 4), 0, 0);
+            leer.addView(h);
+        }
+
+        for (int i = 0; i < t.eintraege.size(); i++) eintragKarte(root, i);
+
+        TextView neu = Ui.knopf(c, "Übung hinzufügen", false, R.drawable.ic_plus);
+        neu.setOnClickListener(v -> UebungsWahl.zeigen(a, "Übung hinzufügen", u -> {
+            Daten.Eintrag e = new Daten.Eintrag();
+            e.uebungId = u.id;
+            Daten.Eintrag letztes = Statistik.letztes(d, u.id, t);
+            int n = letztes == null ? 3 : Math.max(1, letztes.fertigeSaetze());
+            if (Daten.CARDIO.equals(u.art)) n = 1;
+            for (int k = 0; k < n; k++) e.saetze.add(new Daten.Satz());
+            if (letztes != null) e.pause = letztes.pause;
+            t.eintraege.add(e);
+            speichern();
+            a.neuZeichnen();
+            a.nachUntenScrollen();
+        }));
+        LinearLayout.LayoutParams lp = Ui.breit();
+        lp.bottomMargin = Ui.dp(c, 12);
+        root.addView(neu, lp);
+
+        // Notiz zum Training
+        LinearLayout nk = Ui.karte(root);
+        Ui.kartenTitel(nk, "Notiz zum Training");
+        EditText notiz = Ui.feld(c, "z. B. „Schulter etwas gezwickt“");
+        notiz.setSingleLine(false);
+        notiz.setMinLines(2);
+        notiz.setText(t.notiz);
+        notiz.addTextChangedListener(new Beobachter(s -> {
+            t.notiz = s;
+            speichern();
+        }));
+        nk.addView(notiz, Ui.breit());
+
+        if (bearbeiten) {
+            TextView sp = Ui.knopf(c, "Änderungen speichern", true, R.drawable.ic_check);
+            sp.setOnClickListener(v -> bearbeitungSpeichern());
+            root.addView(sp, Ui.breit());
+        } else {
+            TextView fertig = Ui.knopf(c, "Training beenden", true, R.drawable.ic_check);
+            fertig.setOnClickListener(v -> beendenFragen());
+            root.addView(fertig, Ui.breit());
+            TextView weg = Ui.text(c, "Training verwerfen", 14, R.color.danger, true);
+            weg.setGravity(Gravity.CENTER);
+            weg.setPadding(0, Ui.dp(c, 18), 0, Ui.dp(c, 8));
+            weg.setOnClickListener(v -> verwerfenFragen());
+            root.addView(weg, Ui.breit());
+        }
+        tick();
+    }
+
+    /** Wird jede Sekunde aufgerufen: Laufzeit und Pausen-Countdown auffrischen. */
+    void tick() {
+        if (laufzeit == null) return;
+        if (bearbeiten) {
+            laufzeit.setText(Fmt.datumLang(t.tag()) + " · " + Fmt.uhrzeit(t.start) + " · " + Fmt.dauer(t.dauerMs()));
+            return;
+        }
+        laufzeit.setText("Läuft seit " + Fmt.uhr(t.dauerMs() / 1000) + " · "
+                + Fmt.anzahl(t.fertigeSaetze(), "Satz", "Sätze") + " erledigt");
+        if (pausenKarte == null) return;
+        long rest = t.pauseEnde - System.currentTimeMillis();
+        boolean zeigen = t.pauseEnde > 0 && rest > -1500;
+        if (zeigen != pauseSichtbar) {
+            pausenKarte.setVisibility(zeigen ? View.VISIBLE : View.GONE);
+            pauseSichtbar = zeigen;
+        }
+        if (!zeigen) {
+            if (t.pauseEnde > 0) {   // abgelaufen
+                t.pauseEnde = 0;
+                speichern();
+            }
+            return;
+        }
+        long sek = (long) Math.ceil(Math.max(0, rest) / 1000.0);
+        pausenZeit.setText(Fmt.uhr(sek));
+        pausenTitel.setText(rest <= 0 ? "Pause vorbei – weiter!" : "Pause");
+        float anteil = t.pauseLaenge <= 0 ? 0 : Math.max(0, Math.min(1, rest / (t.pauseLaenge * 1000f)));
+        LinearLayout.LayoutParams fl = (LinearLayout.LayoutParams) pausenFuellung.getLayoutParams();
+        fl.weight = anteil;
+        pausenFuellung.setLayoutParams(fl);
+        View leer = pausenBalken.getChildAt(1);
+        LinearLayout.LayoutParams ll = (LinearLayout.LayoutParams) leer.getLayoutParams();
+        ll.weight = 1 - anteil;
+        leer.setLayoutParams(ll);
+    }
+
+    private void pausenKarteBauen(LinearLayout root) {
+        Context c = a;
+        LinearLayout k = Ui.spalte(c);
+        k.setBackgroundResource(R.drawable.bg_pause);
+        int p = Ui.dp(c, 16);
+        k.setPadding(p, p, p, p);
+        LinearLayout z = Ui.zeile(c);
+        ImageView uhr = new ImageView(c);
+        uhr.setImageResource(R.drawable.ic_timer);
+        uhr.setImageTintList(ColorStateList.valueOf(c.getColor(R.color.primary)));
+        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(Ui.dp(c, 22), Ui.dp(c, 22));
+        ulp.rightMargin = Ui.dp(c, 8);
+        z.addView(uhr, ulp);
+        pausenTitel = Ui.text(c, "Pause", 15, R.color.text, true);
+        z.addView(pausenTitel, Ui.gewicht(1));
+        pausenZeit = Ui.text(c, "0:00", 30, R.color.primary, true);
+        pausenZeit.setFontFeatureSettings("tnum");
+        z.addView(pausenZeit);
+        k.addView(z, Ui.breit());
+
+        pausenBalken = Ui.zeile(c);
+        android.graphics.drawable.GradientDrawable hg = new android.graphics.drawable.GradientDrawable();
+        hg.setCornerRadius(Ui.dp(c, 4));
+        hg.setColor(c.getColor(R.color.card));
+        pausenBalken.setBackground(hg);
+        pausenBalken.setClipToOutline(true);
+        pausenFuellung = new View(c);
+        pausenFuellung.setBackgroundColor(c.getColor(R.color.primary));
+        pausenBalken.addView(pausenFuellung, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1));
+        pausenBalken.addView(new View(c), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(c, 8));
+        blp.topMargin = Ui.dp(c, 10);
+        blp.bottomMargin = Ui.dp(c, 12);
+        k.addView(pausenBalken, blp);
+
+        LinearLayout knoepfe = Ui.zeile(c);
+        TextView minus = kleinerKnopf("−15 s");
+        minus.setOnClickListener(v -> {
+            Pause.aendern(a, t, -15, naechsterText());
+            speichern();
+            tick();
+        });
+        TextView plus = kleinerKnopf("+15 s");
+        plus.setOnClickListener(v -> {
+            Pause.aendern(a, t, 15, naechsterText());
+            speichern();
+            tick();
+        });
+        TextView weiter = kleinerKnopf("Überspringen");
+        weiter.setOnClickListener(v -> {
+            Pause.stoppen(a, t);
+            speichern();
+            tick();
+        });
+        LinearLayout.LayoutParams g1 = Ui.gewicht(1);
+        g1.rightMargin = Ui.dp(c, 8);
+        knoepfe.addView(minus, g1);
+        LinearLayout.LayoutParams g2 = Ui.gewicht(1);
+        g2.rightMargin = Ui.dp(c, 8);
+        knoepfe.addView(plus, g2);
+        knoepfe.addView(weiter, Ui.gewicht(1.4f));
+        k.addView(knoepfe, Ui.breit());
+
+        LinearLayout.LayoutParams lp = Ui.breit();
+        lp.bottomMargin = Ui.dp(c, 12);
+        root.addView(k, lp);
+        pauseSichtbar = true;
+        k.setVisibility(View.VISIBLE);
+        pausenKarte = k;
+    }
+
+    private TextView kleinerKnopf(String s) {
+        TextView b = Ui.knopf(a, s, false, 0);
+        b.setMinHeight(Ui.dp(a, 40));
+        b.setTextSize(13.5f);
+        b.setBackgroundResource(R.drawable.bg_hero_btn);
+        return b;
+    }
+
+    /** Bearbeiten-Modus: Datum, Uhrzeit und Dauer ändern. */
+    private void zeitKarte(LinearLayout root) {
+        Context c = a;
+        LinearLayout k = Ui.karte(root);
+        Ui.kartenTitel(k, "Wann");
+        LinearLayout z = Ui.zeile(c);
+        TextView datum = Ui.knopf(c, Fmt.datum(t.tag()), false, R.drawable.ic_kalender);
+        datum.setOnClickListener(v -> {
+            LocalDateTime s = LocalDateTime.ofInstant(Instant.ofEpochMilli(t.start), ZoneId.systemDefault());
+            new DatePickerDialog(a, (dp, j, m, tag) -> {
+                long dauer = t.dauerMs();
+                LocalDateTime neu = s.withYear(j).withMonth(m + 1).withDayOfMonth(tag);
+                t.start = neu.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+                t.ende = t.start + dauer;
+                a.neuZeichnen();
+            }, s.getYear(), s.getMonthValue() - 1, s.getDayOfMonth()).show();
+        });
+        LinearLayout.LayoutParams g = Ui.gewicht(1);
+        g.rightMargin = Ui.dp(c, 8);
+        z.addView(datum, g);
+        TextView uhr = Ui.knopf(c, Fmt.uhrzeit(t.start), false, R.drawable.ic_timer);
+        uhr.setOnClickListener(v -> {
+            LocalDateTime s = LocalDateTime.ofInstant(Instant.ofEpochMilli(t.start), ZoneId.systemDefault());
+            new TimePickerDialog(a, (tp, h, m) -> {
+                long dauer = t.dauerMs();
+                t.start = s.withHour(h).withMinute(m).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+                t.ende = t.start + dauer;
+                a.neuZeichnen();
+            }, s.getHour(), s.getMinute(), true).show();
+        });
+        z.addView(uhr, Ui.gewicht(1));
+        k.addView(z, Ui.breit());
+        k.addView(Ui.label(c, "Dauer in Minuten"));
+        EditText dauer = Ui.zahlenFeld(c, "z. B. 60");
+        dauer.setText(String.valueOf(Math.round(t.dauerMs() / 60000.0)));
+        dauer.addTextChangedListener(new Beobachter(s -> {
+            Integer m = Fmt.ganz(s);
+            if (m != null && m > 0 && m < 24 * 60) t.ende = t.start + m * 60000L;
+        }));
+        k.addView(dauer, Ui.breit());
+    }
+
+    // ------------------------------------------------------------------ Übungs-Karte
+
+    private void eintragKarte(LinearLayout root, final int index) {
+        Context c = a;
+        final Daten.Eintrag e = t.eintraege.get(index);
+        final Daten.Uebung u = d.uebung(e.uebungId);
+        LinearLayout k = Ui.karte(root);
+        k.setPadding(Ui.dp(c, 14), Ui.dp(c, 14), Ui.dp(c, 14), Ui.dp(c, 12));
+
+        // Kopfzeile
+        LinearLayout z = Ui.zeile(c);
+        LinearLayout titel = Ui.spalte(c);
+        TextView n = Ui.text(c, u.name, 16.5f, R.color.primary, true);
+        titel.addView(n);
+        List<String> info = new ArrayList<>();
+        info.add(u.gruppe);
+        if (!e.ziel.isEmpty()) info.add("Ziel " + e.saetze.size() + " × " + e.ziel);
+        info.add("Pause " + Fmt.pause(e.pause > 0 ? e.pause : a.standardPause()));
+        titel.addView(Ui.text(c, String.join(" · ", info), 12.5f, R.color.text_secondary, false));
+        z.addView(titel, Ui.gewicht(1));
+        ImageView menue = Ui.symbolKnopf(c, R.drawable.ic_mehr, R.color.text_secondary, 0);
+        menue.setOnClickListener(v -> eintragMenue(index));
+        z.addView(menue, new LinearLayout.LayoutParams(Ui.dp(c, 40), Ui.dp(c, 40)));
+        k.addView(z, Ui.breit());
+
+        final Daten.Eintrag letztes = Statistik.letztes(d, e.uebungId, t);
+        if (letztes != null) {
+            Daten.Training lt = null;
+            for (Daten.Training x : d.trainings) if (x.eintraege.contains(letztes)) lt = x;
+            String wann = lt == null ? "Letztes Mal" : "Letztes Mal (" + Fmt.wannTag(lt.tag()) + ")";
+            TextView l = Ui.text(c, wann + ": " + Statistik.kurz(letztes, u.art), 12.5f, R.color.text_secondary, false);
+            l.setPadding(0, Ui.dp(c, 4), 0, 0);
+            k.addView(l);
+        }
+        if (!e.notiz.isEmpty()) {
+            TextView no = Ui.text(c, "📝 " + e.notiz, 13, R.color.text, false);
+            no.setPadding(0, Ui.dp(c, 6), 0, 0);
+            k.addView(no);
+        }
+
+        // Spaltenköpfe
+        String[] spalten = spalten(u.art);
+        LinearLayout kopf = Ui.zeile(c);
+        kopf.setPadding(0, Ui.dp(c, 10), 0, Ui.dp(c, 4));
+        kopf.addView(spaltenText("Satz", Gravity.CENTER), new LinearLayout.LayoutParams(Ui.dp(c, 40), -2));
+        kopf.addView(spaltenText("Vorher", Gravity.START), Ui.gewicht(1.25f));
+        kopf.addView(spaltenText(spalten[0], Gravity.CENTER), feldParams());
+        kopf.addView(spaltenText(spalten[1], Gravity.CENTER), feldParams());
+        kopf.addView(new View(c), new LinearLayout.LayoutParams(Ui.dp(c, 44), 1));
+        k.addView(kopf, Ui.breit());
+
+        int nummer = 0;
+        for (int i = 0; i < e.saetze.size(); i++) {
+            Daten.Satz s = e.saetze.get(i);
+            if (!s.aufwaermen) nummer++;
+            satzZeile(k, e, u, i, s.aufwaermen ? "A" : String.valueOf(nummer), letztes);
+        }
+
+        TextView plus = Ui.text(c, "+ Satz", 14, R.color.primary, true);
+        plus.setGravity(Gravity.CENTER);
+        plus.setBackgroundResource(R.drawable.bg_row);
+        plus.setPadding(0, Ui.dp(c, 10), 0, Ui.dp(c, 4));
+        plus.setOnClickListener(v -> {
+            Daten.Satz neu = new Daten.Satz();
+            if (!e.saetze.isEmpty()) {
+                // Werte vom vorigen Satz übernehmen – meistens bleibt das Gewicht gleich
+                Daten.Satz vor = e.saetze.get(e.saetze.size() - 1);
+                neu.kg = vor.kg;
+                neu.wdh = vor.wdh;
+                neu.sek = vor.sek;
+                neu.km = vor.km;
+                neu.min = vor.min;
+            }
+            e.saetze.add(neu);
+            speichern();
+            a.neuZeichnen();
+        });
+        k.addView(plus, Ui.breit());
+    }
+
+    private static String[] spalten(String art) {
+        switch (art) {
+            case Daten.KOERPER: return new String[]{"+kg", "Wdh."};
+            case Daten.HALTEN: return new String[]{"+kg", "Sek."};
+            case Daten.CARDIO: return new String[]{"Min.", "km"};
+            default: return new String[]{"kg", "Wdh."};
+        }
+    }
+
+    private LinearLayout.LayoutParams feldParams() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(a, 64), LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = Ui.dp(a, 6);
+        return lp;
+    }
+
+    private TextView spaltenText(String s, int gravity) {
+        TextView v = Ui.text(a, s, 11.5f, R.color.text_secondary, true);
+        v.setGravity(gravity);
+        return v;
+    }
+
+    /** Eine Zeile pro Satz: Nummer · Vorher · Feld 1 · Feld 2 · Haken */
+    private void satzZeile(LinearLayout karte, final Daten.Eintrag e, final Daten.Uebung u, final int i,
+                           String nummer, Daten.Eintrag letztes) {
+        Context c = a;
+        final Daten.Satz s = e.saetze.get(i);
+        final LinearLayout z = Ui.zeile(c);
+        z.setPadding(0, Ui.dp(c, 3), 0, Ui.dp(c, 3));
+
+        TextView nr = Ui.text(c, nummer, 14, s.aufwaermen ? R.color.warn : R.color.text, true);
+        nr.setGravity(Gravity.CENTER);
+        nr.setBackgroundResource(R.drawable.bg_row);
+        nr.setPadding(0, Ui.dp(c, 8), 0, Ui.dp(c, 8));
+        nr.setOnClickListener(v -> satzMenue(e, i));
+        z.addView(nr, new LinearLayout.LayoutParams(Ui.dp(c, 40), LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        final Daten.Satz vorschlag = vorschlag(e, u, i, letztes);
+        Daten.Satz vorher = vorherSatz(letztes, i, s.aufwaermen);
+        TextView vt = Ui.text(c, vorher == null ? "–" : vorher.text(u.art), 12.5f, R.color.text_secondary, false);
+        vt.setSingleLine(true);
+        vt.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        z.addView(vt, Ui.gewicht(1.25f));
+
+        final EditText f1 = satzFeld(true);
+        final EditText f2 = satzFeld(false);
+        werteInFelder(s, u.art, f1, f2, vorschlag);
+        f1.addTextChangedListener(new Beobachter(txt -> {
+            feldUebernehmen(s, u.art, true, txt);
+            speichern();
+        }));
+        f2.addTextChangedListener(new Beobachter(txt -> {
+            feldUebernehmen(s, u.art, false, txt);
+            speichern();
+        }));
+        z.addView(f1, feldParams());
+        z.addView(f2, feldParams());
+
+        final TextView haken = new TextView(c);
+        haken.setGravity(Gravity.CENTER);
+        haken.setText("✓");
+        haken.setTextSize(18);
+        haken.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(Ui.dp(c, 38), Ui.dp(c, 38));
+        hlp.leftMargin = Ui.dp(c, 6);
+        z.addView(haken, hlp);
+        hakenStil(z, haken, s.fertig);
+        haken.setOnClickListener(v -> abhaken(e, u, s, f1, f2, vorschlag, z, haken));
+        // „Fertig“ auf der Tastatur im zweiten Feld = abhaken
+        f2.setOnEditorActionListener((tv, aktion, ev) -> {
+            if (aktion == EditorInfo.IME_ACTION_DONE && !s.fertig) {
+                abhaken(e, u, s, f1, f2, vorschlag, z, haken);
+            }
+            return false;
+        });
+        karte.addView(z, Ui.breit());
+    }
+
+    private EditText satzFeld(boolean erstes) {
+        EditText f = new EditText(a);
+        f.setBackgroundResource(R.drawable.bg_feld_klein);
+        f.setGravity(Gravity.CENTER);
+        f.setTextSize(16);
+        f.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        f.setTextColor(a.getColor(R.color.text));
+        f.setHintTextColor(a.getColor(R.color.text_secondary));
+        f.setPadding(Ui.dp(a, 4), Ui.dp(a, 9), Ui.dp(a, 4), Ui.dp(a, 9));
+        f.setSingleLine(true);
+        f.setSelectAllOnFocus(true);
+        f.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        f.setKeyListener(DigitsKeyListener.getInstance("0123456789,.-"));
+        f.setRawInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        f.setImeOptions(erstes ? EditorInfo.IME_ACTION_NEXT : EditorInfo.IME_ACTION_DONE);
+        f.setFontFeatureSettings("tnum");
+        return f;
+    }
+
+    /** Eingetragene Werte als Text, Vorschläge als graue Platzhalter. */
+    private static void werteInFelder(Daten.Satz s, String art, EditText f1, EditText f2, Daten.Satz v) {
+        switch (art) {
+            case Daten.KOERPER:
+            case Daten.HALTEN:
+                f1.setText(s.kg == null ? "" : Fmt.feld(s.kg));
+                f1.setHint(v != null && v.kg != null ? Fmt.feld(v.kg) : "–");
+                if (Daten.KOERPER.equals(art)) {
+                    f2.setText(s.wdh == null ? "" : String.valueOf(s.wdh));
+                    f2.setHint(v != null && v.wdh != null ? String.valueOf(v.wdh) : "");
+                } else {
+                    f2.setText(s.sek == null ? "" : String.valueOf(s.sek));
+                    f2.setHint(v != null && v.sek != null ? String.valueOf(v.sek) : "");
+                }
+                break;
+            case Daten.CARDIO:
+                f1.setText(s.min == null ? "" : Fmt.feld(s.min));
+                f1.setHint(v != null && v.min != null ? Fmt.feld(v.min) : "");
+                f2.setText(s.km == null ? "" : Fmt.feld(s.km));
+                f2.setHint(v != null && v.km != null ? Fmt.feld(v.km) : "");
+                break;
+            default:
+                f1.setText(s.kg == null ? "" : Fmt.feld(s.kg));
+                f1.setHint(v != null && v.kg != null ? Fmt.feld(v.kg) : "");
+                f2.setText(s.wdh == null ? "" : String.valueOf(s.wdh));
+                f2.setHint(v != null && v.wdh != null ? String.valueOf(v.wdh) : "");
+        }
+    }
+
+    private static void feldUebernehmen(Daten.Satz s, String art, boolean erstes, String txt) {
+        Double z = Fmt.zahl(txt);
+        Integer g = z == null ? null : (int) Math.round(z);
+        switch (art) {
+            case Daten.KOERPER:
+                if (erstes) s.kg = z;
+                else s.wdh = g;
+                break;
+            case Daten.HALTEN:
+                if (erstes) s.kg = z;
+                else s.sek = g;
+                break;
+            case Daten.CARDIO:
+                if (erstes) s.min = z;
+                else s.km = z;
+                break;
+            default:
+                if (erstes) s.kg = z;
+                else s.wdh = g;
+        }
+    }
+
+    private void hakenStil(LinearLayout zeile, TextView haken, boolean fertig) {
+        haken.setBackgroundResource(fertig ? R.drawable.bg_check_an : R.drawable.bg_check_aus);
+        haken.setTextColor(a.getColor(fertig ? R.color.on_primary : R.color.text_secondary));
+        zeile.setBackgroundResource(fertig ? R.drawable.bg_satz_fertig : 0);
+    }
+
+    private void abhaken(Daten.Eintrag e, Daten.Uebung u, Daten.Satz s, EditText f1, EditText f2,
+                         Daten.Satz vorschlag, LinearLayout zeile, TextView haken) {
+        if (s.fertig) {
+            s.fertig = false;
+            hakenStil(zeile, haken, false);
+            speichern();
+            tick();
+            return;
+        }
+        // Leere Felder mit dem Vorschlag füllen
+        if (f1.getText().length() == 0 && f1.getHint() != null && Fmt.zahl(f1.getHint().toString()) != null) {
+            f1.setText(f1.getHint());
+        }
+        if (f2.getText().length() == 0 && f2.getHint() != null && Fmt.zahl(f2.getHint().toString()) != null) {
+            f2.setText(f2.getHint());
+        }
+        if (!s.hatWerte(u.art)) {
+            a.toast(Daten.KRAFT.equals(u.art) ? "Bitte Gewicht und Wiederholungen eintragen."
+                    : "Bitte erst einen Wert eintragen.");
+            return;
+        }
+        Statistik.Best vorher = Statistik.best(d, e.uebungId, t);
+        // Auch frühere Sätze dieses Trainings zählen, damit nicht jeder Satz ein „Rekord“ ist
+        for (Daten.Eintrag x : t.eintraege) {
+            if (!x.uebungId.equals(e.uebungId)) continue;
+            for (Daten.Satz y : x.saetze) {
+                if (y != s && y.fertig && !y.aufwaermen) Statistik.satzEinrechnen(vorher, y, u.art);
+            }
+        }
+        s.fertig = true;
+        hakenStil(zeile, haken, true);
+        View fokus = a.getCurrentFocus();
+        if (fokus != null) fokus.clearFocus();
+        String rekord = Statistik.rekord(vorher, s, u.art);
+        if (rekord != null) a.toastLang("🏆 Neuer Rekord! " + rekord);
+        if (!bearbeiten) {
+            int pause = e.pause > 0 ? e.pause : a.standardPause();
+            if (!s.aufwaermen || pause > 0) Pause.starten(a, t, s.aufwaermen ? Math.min(pause, 60) : pause, naechsterText());
+        }
+        speichern();
+        tick();
+    }
+
+    /** Text für die Benachrichtigung „Als Nächstes: …“ */
+    private String naechsterText() {
+        for (Daten.Eintrag e : t.eintraege) {
+            for (int i = 0; i < e.saetze.size(); i++) {
+                if (!e.saetze.get(i).fertig) {
+                    return d.uebung(e.uebungId).name + ", Satz " + (i + 1);
+                }
+            }
+        }
+        return "";
+    }
+
+    /** Vergleichssatz vom letzten Mal (gleiche Nummer, ohne Aufwärmsätze) */
+    private static Daten.Satz vorherSatz(Daten.Eintrag letztes, int index, boolean aufwaermen) {
+        if (letztes == null || aufwaermen) return null;
+        List<Daten.Satz> l = new ArrayList<>();
+        for (Daten.Satz s : letztes.saetze) if (s.fertig && !s.aufwaermen) l.add(s);
+        if (l.isEmpty()) return null;
+        return index < l.size() ? l.get(index) : null;
+    }
+
+    /** Vorschlag für einen Satz: vom letzten Mal, sonst vom vorigen Satz, sonst aus dem Ziel. */
+    private Daten.Satz vorschlag(Daten.Eintrag e, Daten.Uebung u, int i, Daten.Eintrag letztes) {
+        Daten.Satz s = e.saetze.get(i);
+        if (letztes != null && !s.aufwaermen) {
+            List<Daten.Satz> l = new ArrayList<>();
+            for (Daten.Satz x : letztes.saetze) if (x.fertig && !x.aufwaermen) l.add(x);
+            int nr = 0;
+            for (int k = 0; k < i; k++) if (!e.saetze.get(k).aufwaermen) nr++;
+            if (!l.isEmpty()) return l.get(Math.min(nr, l.size() - 1));
+        }
+        if (i > 0) {
+            Daten.Satz vor = e.saetze.get(i - 1);
+            if (vor.hatWerte(u.art)) return vor;
+        }
+        // Aus dem Ziel des Plans, z. B. „8–12“ → 8 Wdh., „45 s“ → 45 Sek.
+        if (!e.ziel.isEmpty()) {
+            String zahl = e.ziel.replaceAll("^[^0-9]*([0-9]+).*$", "$1");
+            Integer z = zahl.matches("[0-9]+") ? Integer.valueOf(zahl) : null;
+            if (z != null) {
+                Daten.Satz v = new Daten.Satz();
+                if (Daten.HALTEN.equals(u.art)) v.sek = z;
+                else v.wdh = z;
+                return v;
+            }
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ Menüs
+
+    private void satzMenue(Daten.Eintrag e, int i) {
+        Daten.Satz s = e.saetze.get(i);
+        String[] punkte = {s.aufwaermen ? "Als normalen Satz zählen" : "Als Aufwärmsatz markieren", "Satz löschen"};
+        new AlertDialog.Builder(a)
+                .setTitle("Satz " + (i + 1))
+                .setItems(punkte, (dlg, w) -> {
+                    if (w == 0) s.aufwaermen = !s.aufwaermen;
+                    else e.saetze.remove(i);
+                    speichern();
+                    a.neuZeichnen();
+                })
+                .show();
+    }
+
+    private void eintragMenue(int index) {
+        Daten.Eintrag e = t.eintraege.get(index);
+        Daten.Uebung u = d.uebung(e.uebungId);
+        String[] punkte = {"Pause ändern", e.notiz.isEmpty() ? "Notiz hinzufügen" : "Notiz ändern",
+                "Nach oben", "Nach unten", "Übung tauschen", "Fortschritt ansehen", "Übung entfernen"};
+        new AlertDialog.Builder(a)
+                .setTitle(u.name)
+                .setItems(punkte, (dlg, w) -> {
+                    switch (w) {
+                        case 0:
+                            pauseWaehlen(e);
+                            break;
+                        case 1:
+                            notizAendern(e);
+                            break;
+                        case 2:
+                            if (index > 0) {
+                                t.eintraege.remove(index);
+                                t.eintraege.add(index - 1, e);
+                            }
+                            break;
+                        case 3:
+                            if (index < t.eintraege.size() - 1) {
+                                t.eintraege.remove(index);
+                                t.eintraege.add(index + 1, e);
+                            }
+                            break;
+                        case 4:
+                            UebungsWahl.zeigen(a, "Übung tauschen", neu -> {
+                                e.uebungId = neu.id;
+                                for (Daten.Satz s : e.saetze) {
+                                    s.fertig = false;
+                                }
+                                speichern();
+                                a.neuZeichnen();
+                            });
+                            return;
+                        case 5:
+                            a.oeffne(MainActivity.SEITE_UEBUNG, e.uebungId);
+                            return;
+                        default:
+                            new AlertDialog.Builder(a)
+                                    .setTitle(u.name + " entfernen?")
+                                    .setMessage(e.fertigeSaetze() > 0
+                                            ? "Die " + Fmt.anzahl(e.fertigeSaetze(), "erledigte Satz", "erledigten Sätze") + " gehen verloren."
+                                            : null)
+                                    .setPositiveButton("Entfernen", (d2, w2) -> {
+                                        t.eintraege.remove(e);
+                                        speichern();
+                                        a.neuZeichnen();
+                                    })
+                                    .setNegativeButton("Abbrechen", null)
+                                    .show();
+                            return;
+                    }
+                    speichern();
+                    a.neuZeichnen();
+                })
+                .show();
+    }
+
+    private void pauseWaehlen(Daten.Eintrag e) {
+        final int[] werte = {0, 30, 45, 60, 90, 120, 150, 180, 240, 300};
+        String[] namen = new String[werte.length];
+        int gewaehlt = 0;
+        for (int i = 0; i < werte.length; i++) {
+            namen[i] = werte[i] == 0 ? "Standard (" + Fmt.pause(a.standardPause()) + ")" : Fmt.pause(werte[i]);
+            if (werte[i] == e.pause) gewaehlt = i;
+        }
+        new AlertDialog.Builder(a)
+                .setTitle("Pause nach jedem Satz")
+                .setSingleChoiceItems(namen, gewaehlt, (dlg, w) -> {
+                    e.pause = werte[w];
+                    speichern();
+                    dlg.dismiss();
+                    a.neuZeichnen();
+                })
+                .show();
+    }
+
+    private void notizAendern(Daten.Eintrag e) {
+        EditText f = Ui.feld(a, "z. B. Sitz auf Stufe 4");
+        f.setText(e.notiz);
+        LinearLayout box = Ui.spalte(a);
+        int p = Ui.dp(a, 20);
+        box.setPadding(p, Ui.dp(a, 8), p, 0);
+        box.addView(f, Ui.breit());
+        new AlertDialog.Builder(a)
+                .setTitle("Notiz")
+                .setView(box)
+                .setPositiveButton("Speichern", (dlg, w) -> {
+                    e.notiz = f.getText().toString().trim();
+                    speichern();
+                    a.neuZeichnen();
+                })
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
+    private void umbenennen() {
+        EditText f = Ui.feld(a, "Name des Trainings");
+        f.setText(t.name);
+        LinearLayout box = Ui.spalte(a);
+        int p = Ui.dp(a, 20);
+        box.setPadding(p, Ui.dp(a, 8), p, 0);
+        box.addView(f, Ui.breit());
+        new AlertDialog.Builder(a)
+                .setTitle("Training umbenennen")
+                .setView(box)
+                .setPositiveButton("OK", (dlg, w) -> {
+                    String n = f.getText().toString().trim();
+                    if (!n.isEmpty()) t.name = n;
+                    speichern();
+                    if (!bearbeiten) Pause.laeuftAnzeigen(a, t);
+                    a.neuZeichnen();
+                })
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
+    // ------------------------------------------------------------------ Beenden
+
+    private void beendenFragen() {
+        int fertig = 0, offenMitWerten = 0;
+        for (Daten.Eintrag e : t.eintraege) {
+            String art = d.uebung(e.uebungId).art;
+            for (Daten.Satz s : e.saetze) {
+                if (s.fertig) fertig++;
+                else if (s.hatWerte(art)) offenMitWerten++;
+            }
+        }
+        if (fertig == 0 && offenMitWerten == 0) {
+            new AlertDialog.Builder(a)
+                    .setTitle("Noch kein Satz abgehakt")
+                    .setMessage("Ohne erledigte Sätze wird nichts gespeichert. Training verwerfen?")
+                    .setPositiveButton("Verwerfen", (dlg, w) -> verwerfen())
+                    .setNegativeButton("Weiter trainieren", null)
+                    .show();
+            return;
+        }
+        if (offenMitWerten > 0) {
+            final int offen = offenMitWerten;
+            new AlertDialog.Builder(a)
+                    .setTitle(Fmt.anzahl(offen, "Satz ist", "Sätze sind") + " nicht abgehakt")
+                    .setMessage("Sollen sie trotzdem gezählt werden?")
+                    .setPositiveButton("Mitzählen", (dlg, w) -> {
+                        for (Daten.Eintrag e : t.eintraege) {
+                            String art = d.uebung(e.uebungId).art;
+                            for (Daten.Satz s : e.saetze) if (!s.fertig && s.hatWerte(art)) s.fertig = true;
+                        }
+                        beenden();
+                    })
+                    .setNeutralButton("Weglassen", (dlg, w) -> beenden())
+                    .setNegativeButton("Zurück", null)
+                    .show();
+            return;
+        }
+        new AlertDialog.Builder(a)
+                .setTitle("Training beenden?")
+                .setPositiveButton("Beenden", (dlg, w) -> beenden())
+                .setNegativeButton("Weiter trainieren", null)
+                .show();
+    }
+
+    private void beenden() {
+        t.ende = System.currentTimeMillis();
+        t.pauseEnde = 0;
+        t.pauseLaenge = 0;
+        // Nicht erledigte Sätze und leere Übungen entfernen
+        for (int i = t.eintraege.size() - 1; i >= 0; i--) {
+            Daten.Eintrag e = t.eintraege.get(i);
+            for (int k = e.saetze.size() - 1; k >= 0; k--) if (!e.saetze.get(k).fertig) e.saetze.remove(k);
+            if (e.saetze.isEmpty()) t.eintraege.remove(i);
+        }
+        if (t.eintraege.isEmpty()) {
+            verwerfen();
+            return;
+        }
+        List<String> rekorde = Statistik.rekordeImTraining(d, t);
+        d.trainings.add(t);
+        d.aktiv = null;
+        // Im Plan zum nächsten Tag weiterschalten
+        Daten.Plan p = d.plan(t.planId);
+        if (p != null && t.planTag >= 0 && !p.tage.isEmpty()) {
+            p.naechster = (t.planTag + 1) % p.tage.size();
+        }
+        d.sortieren();
+        d.speichern();
+        Pause.allesAus(a);
+        a.neuZeichnen();
+        zusammenfassung(rekorde);
+        a.werteVonUhr(t);
+    }
+
+    private void zusammenfassung(List<String> rekorde) {
+        StringBuilder b = new StringBuilder();
+        b.append("Dauer: ").append(Fmt.dauer(t.dauerMs())).append('\n');
+        b.append("Übungen: ").append(t.eintraege.size()).append('\n');
+        b.append("Sätze: ").append(t.fertigeSaetze()).append('\n');
+        double vol = Statistik.volumen(d, t);
+        if (vol > 0) b.append("Bewegtes Gewicht: ").append(Fmt.tonnen(vol)).append('\n');
+        if (!rekorde.isEmpty()) {
+            b.append("\n🏆 Neue Rekorde:\n");
+            for (String r : rekorde) b.append("• ").append(r).append('\n');
+        }
+        new AlertDialog.Builder(a)
+                .setTitle("Stark! Training gespeichert 💪")
+                .setMessage(b.toString().trim())
+                .setPositiveButton("Fertig", null)
+                .setNeutralButton("Ansehen", (dlg, w) -> a.oeffne(MainActivity.SEITE_TRAINING, t.id))
+                .show();
+    }
+
+    private void verwerfenFragen() {
+        new AlertDialog.Builder(a)
+                .setTitle("Training verwerfen?")
+                .setMessage("Alles, was du in diesem Training eingetragen hast, wird gelöscht.")
+                .setPositiveButton("Verwerfen", (dlg, w) -> verwerfen())
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
+    private void verwerfen() {
+        d.aktiv = null;
+        d.speichern();
+        Pause.allesAus(a);
+        a.neuZeichnen();
+    }
+
+    // ------------------------------------------------------------------ Bearbeiten
+
+    /** Früheres Training bearbeiten: es wird eine Kopie bearbeitet, erst „Speichern“ übernimmt sie. */
+    static void bearbeitungStarten(MainActivity a, Daten.Training original) {
+        try {
+            a.bearbeitung = Daten.trainingAus(Daten.trainingJson(original));
+        } catch (Exception e) {
+            a.toast("Training kann nicht bearbeitet werden.");
+            return;
+        }
+        a.oeffne(MainActivity.SEITE_BEARBEITEN, original.id);
+    }
+
+    static void bearbeitungAbbrechen(MainActivity a) {
+        String id = a.bearbeitung != null ? a.bearbeitung.id : a.seitenParam;
+        a.bearbeitung = null;
+        a.oeffne(MainActivity.SEITE_TRAINING, id);
+    }
+
+    private void bearbeitungSpeichern() {
+        // Leere Sätze entfernen; was eingetragen ist, zählt als erledigt
+        for (int i = t.eintraege.size() - 1; i >= 0; i--) {
+            Daten.Eintrag e = t.eintraege.get(i);
+            String art = d.uebung(e.uebungId).art;
+            for (int k = e.saetze.size() - 1; k >= 0; k--) {
+                Daten.Satz s = e.saetze.get(k);
+                if (!s.hatWerte(art)) e.saetze.remove(k);
+                else s.fertig = true;
+            }
+            if (e.saetze.isEmpty()) t.eintraege.remove(i);
+        }
+        Daten.Training alt = d.training(t.id);
+        if (alt != null) d.trainings.remove(alt);
+        d.trainings.add(t);
+        d.sortieren();
+        d.speichern();
+        a.bearbeitung = null;
+        a.toast("Gespeichert.");
+        a.oeffne(MainActivity.SEITE_TRAINING, t.id);
+    }
+
+    // ------------------------------------------------------------------ Hilfen
+
+    interface TextGeaendert {
+        void geaendert(String s);
+    }
+
+    /** Kleiner TextWatcher, der nur „Text hat sich geändert“ meldet. */
+    static final class Beobachter implements TextWatcher {
+        private final TextGeaendert ziel;
+
+        Beobachter(TextGeaendert ziel) {
+            this.ziel = ziel;
+        }
+
+        @Override
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+        }
+
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count) {
+        }
+
+        @Override
+        public void afterTextChanged(Editable s) {
+            ziel.geaendert(s.toString());
+        }
+    }
+}
