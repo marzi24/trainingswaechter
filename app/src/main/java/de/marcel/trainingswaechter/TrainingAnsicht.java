@@ -52,6 +52,7 @@ final class TrainingAnsicht {
         this.d = a.daten;
         this.t = t;
         this.bearbeiten = bearbeiten;
+        this.spaeterSpeichern = () -> this.d.speichern();
     }
 
     private void speichern() {
@@ -63,7 +64,7 @@ final class TrainingAnsicht {
 
     /** Beim Tippen nicht bei jedem Buchstaben auf den Speicher schreiben, sondern kurz danach. */
     private static final android.os.Handler SPEICHER_TAKT = new android.os.Handler(android.os.Looper.getMainLooper());
-    private final Runnable spaeterSpeichern = () -> d.speichern();
+    private final Runnable spaeterSpeichern;
 
     private void speichernGleich() {
         if (bearbeiten) return;
