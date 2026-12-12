@@ -219,7 +219,7 @@ final class TabPlaene {
             Daten.Uebung u = d.uebung(pu.uebungId);
             String wert = Daten.CARDIO.equals(u.art) ? pu.wdh : pu.saetze + " × " + pu.wdh;
             String unter = u.gruppe + " · Pause " + Fmt.pause(pu.pause > 0 ? pu.pause : a.standardPause());
-            LinearLayout zeile = Ui.listenZeile(k, null, u.name, unter, R.color.text_secondary, wert, R.color.text);
+            LinearLayout zeile = Ui.listenZeile(k, Ausfuehrung.vorschau(c, u.id, 40), u.name, unter, R.color.text_secondary, wert, R.color.text);
             zeile.setBackgroundResource(R.drawable.bg_row);
             zeile.setOnClickListener(v -> planUebungBearbeiten(a, tag, ui));
         }
@@ -282,16 +282,20 @@ final class TabPlaene {
         });
         box.addView(pauseKnopf, Ui.breit());
 
-        String[] knoepfe = {"Nach oben", "Nach unten", "Tauschen", "Entfernen"};
+        String[] knoepfe = {"So geht's", "Nach oben", "Nach unten", "Tauschen", "Entfernen"};
         LinearLayout reihe = Ui.zeile(c);
         reihe.setPadding(0, Ui.dp(c, 14), 0, 0);
         final AlertDialog[] dlgRef = new AlertDialog[1];
         for (int i = 0; i < knoepfe.length; i++) {
             final int w = i;
-            TextView b = Ui.chip(c, knoepfe[i], R.drawable.bg_chip_neutral, i == 3 ? R.color.danger : R.color.text);
+            TextView b = Ui.chip(c, knoepfe[i], R.drawable.bg_chip_neutral, i == 4 ? R.color.danger : R.color.text);
             b.setOnClickListener(v -> {
+                if (w == 0) {   // Dialog offen lassen
+                    Ausfuehrung.zeigen(a, pu.uebungId);
+                    return;
+                }
                 if (dlgRef[0] != null) dlgRef[0].dismiss();
-                switch (w) {
+                switch (w - 1) {
                     case 0:
                         if (index > 0) {
                             tag.uebungen.remove(index);

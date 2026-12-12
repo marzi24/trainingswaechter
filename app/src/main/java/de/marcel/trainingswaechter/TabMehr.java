@@ -170,7 +170,9 @@ final class TabMehr {
         for (Daten.Training t : d.trainings) saetze += t.fertigeSaetze();
         TextView info = Ui.hinweis(c, Fmt.anzahl(d.trainings.size(), "Training", "Trainings") + " · "
                 + Fmt.anzahl(saetze, "Satz", "Sätze") + " · " + Katalog.alle().size() + " Übungen in der Liste\n"
-                + "Schwester-App von Zeitwächter und Vermögenswächter. Kein Internet, keine Werbung, kein Abo.");
+                + "Schwester-App von Zeitwächter und Vermögenswächter. Kein Internet, keine Werbung, kein Abo.\n\n"
+                + "Übungszeichnungen: Everkinetic (github.com/everkinetic/data), Lizenz CC BY-SA 4.0 – für die App "
+                + "verkleinert und freigestellt.");
         info.setPadding(0, Ui.dp(c, 4), 0, 0);
         ik.addView(info);
         TextView ds = Ui.text(c, "Datenschutz ›", 14, R.color.primary, true);

@@ -120,13 +120,32 @@ final class UebungsWahl {
 
     private static void zeile(MainActivity a, LinearLayout liste, Daten.Uebung u, Gewaehlt fertig) {
         Context c = a;
-        LinearLayout z = Ui.spalte(c);
+        LinearLayout z = Ui.zeile(c);
         z.setBackgroundResource(R.drawable.bg_row);
-        z.setPadding(Ui.dp(c, 4), Ui.dp(c, 9), Ui.dp(c, 4), Ui.dp(c, 9));
-        z.addView(Ui.text(c, u.name, 15, R.color.text, true));
+        z.setPadding(Ui.dp(c, 2), Ui.dp(c, 6), 0, Ui.dp(c, 6));
+        android.widget.ImageView bild = Ausfuehrung.vorschau(c, u.id, 40);
+        if (bild != null) {
+            LinearLayout.LayoutParams blp = (LinearLayout.LayoutParams) bild.getLayoutParams();
+            blp.rightMargin = Ui.dp(c, 10);
+            z.addView(bild, blp);
+        } else {
+            z.addView(new android.view.View(c), new LinearLayout.LayoutParams(Ui.dp(c, 50), Ui.dp(c, 40)));
+        }
+        LinearLayout text = Ui.spalte(c);
+        text.addView(Ui.text(c, u.name, 15, R.color.text, true));
         String art = Daten.KRAFT.equals(u.art) ? "" : " · " + Katalog.artName(u.art).replaceAll(" \\(.*\\)", "");
-        z.addView(Ui.text(c, u.gruppe + art + (u.eigen ? " · eigene" : ""), 12.5f, R.color.text_secondary, false));
+        text.addView(Ui.text(c, u.gruppe + art + (u.eigen ? " · eigene" : ""), 12.5f, R.color.text_secondary, false));
+        z.addView(text, Ui.gewicht(1));
+        TextView info = Ui.text(c, "ⓘ", 19, R.color.text_secondary, false);
+        info.setGravity(android.view.Gravity.CENTER);
+        info.setBackgroundResource(R.drawable.bg_row);
+        info.setOnClickListener(v -> Ausfuehrung.zeigen(a, u.id));
+        z.addView(info, new LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)));
         z.setOnClickListener(v -> fertig.gewaehlt(u));
+        z.setOnLongClickListener(v -> {
+            Ausfuehrung.zeigen(a, u.id);
+            return true;
+        });
         liste.addView(z, Ui.breit());
     }
 
