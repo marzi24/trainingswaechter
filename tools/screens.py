@@ -216,18 +216,40 @@ def main():
         adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
         time.sleep(2)
     shot("11-satz-abgehakt")
-    tippen("Übung hinzufügen") or (wischen(), tippen("Übung hinzufügen"))
-    shot("12-uebung-waehlen")
-    adb("shell", "input", "keyevent", "4")
+
+    # Übung hinzufügen: runterscrollen, bis der Knopf sichtbar ist
+    for _ in range(8):
+        if knoten("Übung hinzufügen"):
+            break
+        wischen()
+    if tippen("Übung hinzufügen"):
+        shot("12-uebung-waehlen")
+        if tippen("Hip Thrust") or tippen("Liegestütz"):
+            shot("12b-uebung-hinzugefuegt")
+        elif knoten("Abbrechen"):
+            tippen("Abbrechen")
+    # Pläne: Übung im Plan antippen (Dialog)
+    # Beenden: nach oben scrollen
+    for _ in range(10):
+        adb("shell", "input", "swipe", "540", "800", "540", "2000", "200")
     time.sleep(1)
-    # Beenden
-    adb("shell", "input", "swipe", "540", "700", "540", "1800", "300")
-    tippen("Beenden")
-    shot("13-beenden-frage")
-    if not tippen("Mitzählen"):
-        tippen("Beenden")
-    time.sleep(2)
-    shot("14-zusammenfassung")
+    if tippen("Beenden"):
+        shot("13-beenden-frage")
+        if not tippen("Mitzählen"):
+            if not tippen("Weglassen"):
+                tippen("Beenden")
+        time.sleep(3)
+        shot("14-zusammenfassung")
+        if tippen("Ansehen"):
+            shot("15-gespeichertes-training")
+    # Danach: Startseite und Fortschritt mit dem neuen Training
+    oeffnen(0)
+    shot("16-start-danach")
+    oeffnen(1, 3, "p1")
+    for _ in range(3):
+        wischen()
+    if tippen("Face Pulls"):
+        shot("17-plan-uebung-dialog")
 
 
 main()
