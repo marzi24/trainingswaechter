@@ -219,7 +219,12 @@ final class TabPlaene {
             Daten.Uebung u = d.uebung(pu.uebungId);
             String wert = Daten.CARDIO.equals(u.art) ? pu.wdh : pu.saetze + " × " + pu.wdh;
             String unter = u.gruppe + " · Pause " + Fmt.pause(pu.pause > 0 ? pu.pause : a.standardPause());
-            LinearLayout zeile = Ui.listenZeile(k, Ausfuehrung.vorschau(c, u.id, 40), u.name, unter, R.color.text_secondary, wert, R.color.text);
+            android.view.View bild = Ausfuehrung.vorschau(c, u.id, 40);
+            if (bild == null) {   // Platzhalter, damit die Namen untereinander stehen
+                bild = new android.view.View(c);
+                bild.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(c, 40), Ui.dp(c, 40)));
+            }
+            LinearLayout zeile = Ui.listenZeile(k, bild, u.name, unter, R.color.text_secondary, wert, R.color.text);
             zeile.setBackgroundResource(R.drawable.bg_row);
             zeile.setOnClickListener(v -> planUebungBearbeiten(a, tag, ui));
         }

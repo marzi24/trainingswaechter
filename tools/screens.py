@@ -3,6 +3,7 @@ Macht Screenshots der App im Android-Emulator (läuft auf GitHub, siehe .github/
 Legt Beispieldaten an (keine echten Trainings), öffnet die Bildschirme, tippt ein paar Knöpfe
 und speichert PNGs in ./screens.
 """
+import html
 import json
 import os
 import re
@@ -174,7 +175,7 @@ def anr_weg():
 def knoten(text):
     xml = anr_weg()
     for m in re.finditer(r'<node [^>]*text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
-        if m.group(1).lower() == text.lower():   # Dialog-Knöpfe stehen in GROSSBUCHSTABEN
+        if html.unescape(m.group(1)).lower() == text.lower():   # Dialog-Knöpfe stehen in GROSSBUCHSTABEN
             x1, y1, x2, y2 = map(int, m.groups()[1:])
             return (x1 + x2) // 2, (y1 + y2) // 2
     return None
