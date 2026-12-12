@@ -1,0 +1,149 @@
+# Anleitung: Trainingswächter
+
+## 1. App installieren
+
+1. Auf dem Handy diese Seite öffnen:
+   **https://github.com/marzi24/trainingswaechter/releases/latest**
+2. Auf die Datei `Trainingswaechter-1.0.apk` tippen und herunterladen.
+3. Die heruntergeladene Datei öffnen und **Installieren** antippen.
+   Beim ersten Mal fragt Android, ob der Browser Apps installieren darf → einmal erlauben
+   (wie beim Zeit- und Vermögenswächter).
+4. Auf dem Startbildschirm heißt die App kurz **„Training“**.
+
+**Updates:** Neue Version genauso herunterladen und **über die alte drüber installieren**.
+Deine Daten bleiben dabei erhalten. Nicht vorher deinstallieren!
+
+## 2. Erste Schritte
+
+1. Reiter **„Pläne“** → eine **Vorlage** antippen (z. B. „Push / Pull / Beine“) oder
+   „Eigenen Plan anlegen“. Danach kannst du jede Übung antippen und Sätze, Wiederholungen
+   und Pause ändern.
+2. Reiter **„Training“** → **„Training starten“**. Die App nimmt automatisch den nächsten Tag
+   aus deinem aktiven Plan. Darunter kannst du auch einen anderen Tag oder ein freies Training wählen.
+3. Optional: Reiter **„Mehr“** → **„Mit Health Connect verbinden“** (siehe Abschnitt 6).
+
+## 3. Im Training
+
+Jede Übung ist eine Karte. Pro Satz gibt es eine Zeile:
+
+| Spalte | Bedeutung |
+|---|---|
+| **Satz** | Nummer. Antippen → als Aufwärmsatz markieren („A“) oder Satz löschen |
+| **Vorher** | Was du beim letzten Mal in diesem Satz geschafft hast |
+| **kg / Wdh.** | Deine Werte. Graue Zahlen sind Vorschläge vom letzten Mal |
+| **✓** | Satz erledigt |
+
+- **Schnell eintragen:** Hast du das Gleiche wie letztes Mal geschafft, einfach direkt **✓** tippen –
+  die grauen Vorschläge werden übernommen. Auf der Tastatur springt „Weiter“ ins nächste Feld,
+  „Fertig“ hakt den Satz ab.
+- **Pausen-Timer:** Nach jedem ✓ startet die Pause (oben, mit −15 s / +15 s / Überspringen).
+  Ist sie vorbei, vibriert das Handy und eine Benachrichtigung kommt – auch bei gesperrtem Bildschirm.
+  Die Länge stellst du pro Übung ein (⋯ → „Pause ändern“, oder im Plan), sonst gilt die Standard-Pause
+  unter „Mehr“. Nach Aufwärmsätzen ist die Pause höchstens 60 s.
+- **Rekorde:** Schaffst du mehr als je zuvor (Gewicht, geschätztes 1RM, Wiederholungen, Sekunden …),
+  zeigt die App sofort „🏆 Neuer Rekord!“.
+- **⋯ an der Übung:** Pause ändern, Notiz (z. B. „Sitz auf Stufe 4“ – wird beim nächsten Mal angezeigt),
+  Reihenfolge, Übung tauschen, Fortschritt ansehen, entfernen.
+- **+ Satz** fügt einen Satz mit den Werten des vorigen hinzu. **Übung hinzufügen** öffnet die Liste
+  mit rund 90 Übungen (Suche, nach Muskelgruppen sortiert, zuletzt benutzte oben) – oder leg eine
+  **eigene Übung** an.
+- **Namen ändern:** Oben auf den Namen des Trainings tippen.
+- **Beenden:** Nicht abgehakte Sätze werden auf Wunsch mitgezählt oder weggelassen. Danach siehst du
+  Dauer, Sätze, bewegtes Gewicht und neue Rekorde. Im Plan ist dann automatisch der nächste Tag dran.
+- Das Training läuft weiter, auch wenn du die App schließt oder das Handy neu startest.
+  Oben in den Benachrichtigungen steht, wie lange es schon läuft.
+
+### Übungsarten
+
+| Art | Was du einträgst | Beispiele |
+|---|---|---|
+| Kraft | kg × Wiederholungen | Bankdrücken, Latzug, Beinpresse |
+| Körpergewicht | Wiederholungen (+ optional Zusatzgewicht) | Klimmzüge, Dips, Liegestütz |
+| Halten | Sekunden (+ optional Zusatzgewicht) | Plank, Seitstütz |
+| Cardio | Minuten und Kilometer | Laufband, Ergometer, Rudergerät |
+
+## 4. Die Reiter
+
+- **Training:** nächster Plan-Tag, diese Woche (Mo–So, gefüllte Kreise = Gym, Ringe = von der Uhr),
+  zuletzt gemachte Trainings. Während eines Trainings: das laufende Training.
+- **Pläne:** deine Pläne, Vorlagen, Tage und Übungen. Der **aktive Plan** bestimmt, was auf der
+  Startseite vorgeschlagen wird. Über ⋯ an einem Tag: jetzt starten, als Nächstes festlegen, umbenennen,
+  verschieben, löschen.
+- **Verlauf:** Kalender und alle Trainings eines Monats. Antippen zeigt alle Sätze, Puls und Kalorien.
+  Dort kannst du ein Training **nochmal machen**, **bearbeiten** (Datum, Uhrzeit, Dauer, Sätze) oder löschen.
+- **Fortschritt:**
+  - *Training:* Trainings und bewegtes Gewicht pro Woche, Ausdauer-Kilometer, alle Übungen mit Bestwerten.
+    Eine Übung antippen → Bestwerte, Diagramm (1RM, Max. Gewicht, Volumen …) und letzte Trainings.
+  - *Körper:* Gewicht, Körperfett und Maße eintragen und als Kurve ansehen.
+- **Mehr:** Uhr, Einstellungen, eigene Übungen, Datensicherung.
+
+**Geschätztes 1RM:** das Gewicht, das du ungefähr für genau eine Wiederholung schaffen würdest
+(Formel nach Epley: Gewicht × (1 + Wdh. ÷ 30)). Gut, um Sätze mit verschiedenen Wiederholungszahlen
+zu vergleichen.
+
+## 5. Datensicherung – wichtig!
+
+Alle Daten liegen nur auf deinem Handy. Unter **„Mehr“ → „Sichern“** speicherst du eine Datei,
+z. B. in Google Drive. Mit **„Einspielen“** holst du sie zurück (ersetzt alle Daten in der App).
+Mach das ab und zu – spätestens vor einem Handywechsel.
+
+## 6. Galaxy Watch (Health Connect)
+
+Die Uhr schickt ihre Daten an **Samsung Health**, Samsung Health gibt sie an **Health Connect**
+weiter, und der Trainingswächter liest sie dort – **nur lesen, nie schreiben**.
+
+**Einrichten (einmalig):**
+
+1. In **Samsung Health** → Einstellungen → **Health Connect** → Synchronisierung einschalten
+   (Training, Herzfrequenz, Kalorien, Strecke erlauben).
+2. Im Trainingswächter: **„Mehr“ → „Mit Health Connect verbinden“** → alle Leserechte erlauben.
+
+**Was dann passiert:**
+
+- **Läufe, Radtouren, Wandern, Schwimmen …** der Uhr erscheinen automatisch im Verlauf
+  (mit Strecke, Tempo, Puls, Kalorien) und in „Fortschritt → Ausdauer“. Beim ersten Mal die letzten
+  30 Tage, danach bei jedem Öffnen der App (höchstens alle 20 Minuten) oder mit „Jetzt abgleichen“.
+- **Gym-Training:** Nach dem Beenden holt die App Puls und Kalorien für genau die Trainingszeit dazu.
+  Hast du an der Uhr parallel „Krafttraining“ gestartet, gibt es keinen doppelten Eintrag –
+  die Werte landen beim App-Training. Kommt die Uhr erst später zum Synchronisieren, werden die
+  Werte beim nächsten Abgleich nachgetragen (bis 7 Tage).
+- Ein Uhr-Training, das du im Verlauf löschst, wird nicht wieder übernommen.
+
+**Kein Puls da?** Die Uhr synchronisiert manchmal mit Verzögerung. Samsung Health öffnen,
+kurz warten, dann im Trainingswächter „Jetzt abgleichen“.
+
+## 7. Einstellungen
+
+- **Standard-Pause:** 45 s bis 4 min.
+- **Bildschirm im Training anlassen:** Das Handy geht während eines Trainings nicht in den Standby.
+- **Benachrichtigungen & Pausen-Ton:** öffnet die Android-Einstellungen der App
+  (z. B. anderen Ton für „Pause vorbei“).
+
+## 8. Signaturschlüssel
+
+Die APK wird von GitHub mit einem festen Schlüssel unterschrieben, damit Updates über die
+installierte App drüber gehen. Der Schlüssel liegt **nur verschlüsselt** im Repository
+(`app/signing/release.keystore.enc`); entschlüsselt wird er beim Bauen mit dem GitHub-Secret
+**`SIGNIER_PASSWORT`**. Das Passwort sicher aufbewahren – ohne es gehen keine Updates mehr.
+
+Baust du auf einem anderen Zweig als `main`, entsteht nur ein Testbau ohne Unterschrift.
+
+## 9. Für Bastler: Wie ist der Code aufgebaut?
+
+| Datei | Inhalt |
+|---|---|
+| `MainActivity.java` | Navigation, Training starten, Uhr-Abgleich, Sicherung |
+| `TrainingAnsicht.java` | Das laufende Training (und Bearbeiten früherer Trainings) |
+| `TabStart`, `TabPlaene`, `TabVerlauf`, `TabFortschritt`, `TabMehr` | Die Reiter |
+| `UebungsWahl.java` | Übung auswählen, eigene Übung anlegen |
+| `Daten.java` | Datenmodell, Speichern und Laden (JSON im privaten App-Speicher) |
+| `Katalog.java` | Die fertige Übungsliste |
+| `Vorlagen.java` | Die Plan-Vorlagen |
+| `Statistik.java` | Volumen, 1RM, Rekorde, Verläufe |
+| `Pause.java`, `PauseReceiver.java` | Pausen-Timer, Wecker, Benachrichtigungen |
+| `Gesundheit.kt` | Kleine Kotlin-Brücke zu Health Connect |
+| `UhrAbgleich.java` | Übernimmt Uhr-Aktivitäten, Puls und Kalorien |
+| `LinienView`, `BalkenView` | Diagramme |
+| `tools/screens.py` | Automatische Screenshots im Emulator (Workflow „Screenshots“) |
+
+Die APK baut GitHub automatisch bei jedem Push (`.github/workflows/apk-bauen.yml`).

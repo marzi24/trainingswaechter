@@ -54,5 +54,6 @@ jobs:
         run: |
           ls screens || exit 0
           gh release delete screenshots --yes --cleanup-tag || true
+          find screens -type f -size 0 -delete
           gh release create screenshots screens/* --target "${GITHUB_SHA}" \
             --title "Screenshots" --notes "Automatisch erstellt aus Commit ${GITHUB_SHA::7}" --prerelease
