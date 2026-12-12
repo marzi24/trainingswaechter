@@ -174,6 +174,7 @@ public class MainActivity extends Activity {
         super.onPause();
         if (sichtbar == this) sichtbar = null;
         takt.removeCallbacks(tick);
+        if (daten.aktiv != null) daten.speichern();   // gerade Getipptes sicher ablegen
     }
 
     @Override
