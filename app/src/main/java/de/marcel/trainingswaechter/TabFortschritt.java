@@ -165,6 +165,19 @@ final class TabFortschritt {
         TabVerlauf.zurueckZeile(a, root, "Zurück");
         Ui.kopf(root, u.name, u.gruppe + " · " + Katalog.artName(u.art));
 
+        // Ausführung: Bild im Wechsel + Tipps/Video
+        LinearLayout ak = Ui.karte(root);
+        android.widget.FrameLayout anim = Ausfuehrung.animation(c, id, 190);
+        if (anim != null) {
+            ak.addView(anim, Ui.breit());
+            TextView nachweis = Ui.text(c, Ausfuehrung.BILDNACHWEIS, 11, R.color.text_secondary, false);
+            nachweis.setPadding(0, Ui.dp(c, 6), 0, Ui.dp(c, 8));
+            ak.addView(nachweis);
+        }
+        TextView sogehts = Ui.knopf(c, "So geht's – Tipps & Video", anim == null, 0);
+        sogehts.setOnClickListener(v -> Ausfuehrung.zeigen(a, id));
+        ak.addView(sogehts, Ui.breit());
+
         Statistik.Best b = Statistik.best(d, id, null);
         if (b.anzahl == 0) {
             LinearLayout k = Ui.karte(root);

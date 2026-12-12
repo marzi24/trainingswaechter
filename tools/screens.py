@@ -224,6 +224,12 @@ def main():
     shot("06b-fortschritt-unten")
     oeffnen(3, 2, "bankdruecken")
     shot("07-uebung")
+    if tippen("So geht's – Tipps & Video"):
+        shot("07b-so-gehts")
+        time.sleep(1.2)
+        shot("07c-so-gehts-ende")
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(1)
     oeffnen(3, 0, "", 1)
     shot("08-koerper")
     oeffnen(4)

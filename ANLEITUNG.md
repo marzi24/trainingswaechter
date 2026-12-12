@@ -4,7 +4,7 @@
 
 1. Auf dem Handy diese Seite öffnen:
    **https://github.com/marzi24/trainingswaechter/releases/latest**
-2. Auf die Datei `Trainingswaechter-1.0.apk` tippen und herunterladen.
+2. Auf die Datei `Trainingswaechter-<Version>.apk` tippen und herunterladen.
 3. Die heruntergeladene Datei öffnen und **Installieren** antippen.
    Beim ersten Mal fragt Android, ob der Browser Apps installieren darf → einmal erlauben
    (wie beim Zeit- und Vermögenswächter).
@@ -61,6 +61,16 @@ Jede Übung ist eine Karte. Pro Satz gibt es eine Zeile:
 | Körpergewicht | Wiederholungen (+ optional Zusatzgewicht) | Klimmzüge, Dips, Liegestütz |
 | Halten | Sekunden (+ optional Zusatzgewicht) | Plank, Seitstütz |
 | Cardio | Minuten und Kilometer | Laufband, Ergometer, Rudergerät |
+
+### Bilder & Videos zur Ausführung
+
+- **Bild oder Namen einer Übung antippen** (im Training, in der Übungsauswahl über ⓘ, im Plan, unter
+  Fortschritt) → „So geht's“: Start- und Endposition laufen im Wechsel wie ein kurzes Video
+  (antippen hält an), darunter kurze Ausführungstipps.
+- **„Video auf YouTube ansehen“** öffnet die YouTube-Suche zur Übung (z. B. „Bankdrücken Langhantel
+  richtige Ausführung“) – die App selbst braucht dafür kein Internet.
+- Bilder gibt es für 60 der 88 Übungen, Tipps für alle. Zeichnungen: Everkinetic, CC BY-SA 4.0
+  (siehe `CREDITS.md`).
 
 ## 4. Die Reiter
 

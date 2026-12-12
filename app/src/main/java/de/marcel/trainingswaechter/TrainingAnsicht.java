@@ -328,9 +328,17 @@ final class TrainingAnsicht {
         LinearLayout k = Ui.karte(root);
         k.setPadding(Ui.dp(c, 14), Ui.dp(c, 14), Ui.dp(c, 14), Ui.dp(c, 12));
 
-        // Kopfzeile
+        // Kopfzeile (Bild und Name antippen → „So geht's“)
         LinearLayout z = Ui.zeile(c);
+        ImageView bild = Ausfuehrung.vorschau(c, u.id, 46);
+        if (bild != null) {
+            LinearLayout.LayoutParams blp = (LinearLayout.LayoutParams) bild.getLayoutParams();
+            blp.rightMargin = Ui.dp(c, 10);
+            bild.setOnClickListener(v -> Ausfuehrung.zeigen(a, u.id));
+            z.addView(bild, blp);
+        }
         LinearLayout titel = Ui.spalte(c);
+        titel.setOnClickListener(v -> Ausfuehrung.zeigen(a, u.id));
         TextView n = Ui.text(c, u.name, 16.5f, R.color.primary, true);
         titel.addView(n);
         List<String> info = new ArrayList<>();
@@ -663,12 +671,16 @@ final class TrainingAnsicht {
     private void eintragMenue(int index) {
         Daten.Eintrag e = t.eintraege.get(index);
         Daten.Uebung u = d.uebung(e.uebungId);
-        String[] punkte = {"Pause ändern", e.notiz.isEmpty() ? "Notiz hinzufügen" : "Notiz ändern",
+        String[] punkte = {"So geht's (Bilder & Video)", "Pause ändern", e.notiz.isEmpty() ? "Notiz hinzufügen" : "Notiz ändern",
                 "Nach oben", "Nach unten", "Übung tauschen", "Fortschritt ansehen", "Übung entfernen"};
         new AlertDialog.Builder(a)
                 .setTitle(u.name)
-                .setItems(punkte, (dlg, w) -> {
-                    switch (w) {
+                .setItems(punkte, (dlg, auswahl) -> {
+                    if (auswahl == 0) {
+                        Ausfuehrung.zeigen(a, e.uebungId);
+                        return;
+                    }
+                    switch (auswahl - 1) {
                         case 0:
                             pauseWaehlen(e);
                             break;
