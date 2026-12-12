@@ -250,28 +250,30 @@ public class MainActivity extends Activity {
             navIcons[i].setImageTintList(ColorStateList.valueOf(farbe));
             navLabels[i].setTextColor(aktiv ? getColor(R.color.text) : farbe);
         }
-        neuZeichnen();
-        scroll.scrollTo(0, 0);
+        neuZeichnen(false);
     }
 
     /** Unterseite öffnen (z. B. Details eines Trainings). */
     void oeffne(int s, String param) {
         seite = s;
         seitenParam = param == null ? "" : param;
-        neuZeichnen();
-        scroll.scrollTo(0, 0);
+        neuZeichnen(false);
     }
 
     void zurueck() {
         seite = SEITE_KEINE;
         bearbeitung = null;
-        neuZeichnen();
-        scroll.scrollTo(0, 0);
+        neuZeichnen(false);
     }
 
     /** Baut den aktuellen Bildschirm neu auf. Die Scroll-Position bleibt erhalten. */
     void neuZeichnen() {
-        final int y = scroll.getScrollY();
+        neuZeichnen(true);
+    }
+
+    /** Neu aufbauen; positionBehalten = false springt nach oben (neue Seite). */
+    void neuZeichnen(boolean positionBehalten) {
+        final int y = positionBehalten ? scroll.getScrollY() : 0;
         inhalt.removeAllViews();
         ansicht = null;
         fab.setVisibility(View.GONE);
