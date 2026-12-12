@@ -140,8 +140,20 @@ def shot(name):
         f.write(data)
 
 
+def dump():
+    adb("shell", "rm", "-f", "/sdcard/ui.xml", check=False)
+    for _ in range(3):
+        out = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
+        xml = adb("exec-out", "cat", "/sdcard/ui.xml", check=False)
+        if "<node" in xml:
+            return xml
+        print("dump fehlgeschlagen:", out[:200])
+        time.sleep(2)
+    return ""
+
+
 def knoten(text):
-    xml = adb("exec-out", "uiautomator", "dump", "/dev/tty", check=False)
+    xml = dump()
     for m in re.finditer(r'<node [^>]*text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
         if m.group(1) == text:
             x1, y1, x2, y2 = map(int, m.groups()[1:])
@@ -208,7 +220,7 @@ def main():
     adb("shell", "input", "swipe", "540", "700", "540", "1800", "300")
     time.sleep(1)
     tippen("Überspringen")
-    xml = adb("exec-out", "uiautomator", "dump", "/dev/tty", check=False)
+    xml = dump()
     haken = [m for m in re.finditer(r'<node [^>]*text="✓"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)]
     print("Haken gefunden:", len(haken))
     if len(haken) >= 6:

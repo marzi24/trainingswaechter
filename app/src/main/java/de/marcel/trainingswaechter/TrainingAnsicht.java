@@ -55,7 +55,20 @@ final class TrainingAnsicht {
     }
 
     private void speichern() {
-        if (!bearbeiten) d.speichern();
+        if (!bearbeiten) {
+            SPEICHER_TAKT.removeCallbacks(spaeterSpeichern);
+            d.speichern();
+        }
+    }
+
+    /** Beim Tippen nicht bei jedem Buchstaben auf den Speicher schreiben, sondern kurz danach. */
+    private static final android.os.Handler SPEICHER_TAKT = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable spaeterSpeichern = () -> d.speichern();
+
+    private void speichernGleich() {
+        if (bearbeiten) return;
+        SPEICHER_TAKT.removeCallbacks(spaeterSpeichern);
+        SPEICHER_TAKT.postDelayed(spaeterSpeichern, 600);
     }
 
     // ------------------------------------------------------------------ Aufbau
@@ -127,7 +140,7 @@ final class TrainingAnsicht {
         notiz.setText(t.notiz);
         notiz.addTextChangedListener(new Beobachter(s -> {
             t.notiz = s;
-            speichern();
+            speichernGleich();
         }));
         nk.addView(notiz, Ui.breit());
 
@@ -433,11 +446,11 @@ final class TrainingAnsicht {
         werteInFelder(s, u.art, f1, f2, vorschlag);
         f1.addTextChangedListener(new Beobachter(txt -> {
             feldUebernehmen(s, u.art, true, txt);
-            speichern();
+            speichernGleich();
         }));
         f2.addTextChangedListener(new Beobachter(txt -> {
             feldUebernehmen(s, u.art, false, txt);
-            speichern();
+            speichernGleich();
         }));
         z.addView(f1, feldParams());
         z.addView(f2, feldParams());
