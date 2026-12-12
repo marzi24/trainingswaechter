@@ -70,7 +70,7 @@ def training(idx, tag, name, plan_tag, uebungen, fortschritt):
             "pauseEnde": 0, "pauseLaenge": 0, "eintraege": eintraege}
 
 
-def daten(jetzt, aktiv=False):
+def daten(jetzt, aktiv=False, alles_fertig=False):
     trainings = []
     tage = [("Push", 0, PUSH), ("Pull", 1, PULL), ("Beine", 2, BEINE)]
     idx = 0
@@ -108,13 +108,14 @@ def daten(jetzt, aktiv=False):
         a["id"] = "aktiv"
         for i, e in enumerate(a["eintraege"]):
             for k, s in enumerate(e["saetze"]):
-                if i > 1 or (i == 1 and k > 0):
+                if not alles_fertig and (i > 1 or (i == 1 and k > 0)):
                     s["fertig"] = False
                     for f in ("kg", "wdh", "sek"):
                         s.pop(f, None)
         a["eintraege"][0]["notiz"] = "Griff etwas enger"
-        a["pauseEnde"] = ms(jetzt + timedelta(seconds=75))
-        a["pauseLaenge"] = 120
+        if not alles_fertig:
+            a["pauseEnde"] = ms(jetzt + timedelta(seconds=75))
+            a["pauseLaenge"] = 120
         d["aktiv"] = a
     return d
 
@@ -173,7 +174,7 @@ def anr_weg():
 def knoten(text):
     xml = anr_weg()
     for m in re.finditer(r'<node [^>]*text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
-        if m.group(1) == text:
+        if m.group(1).lower() == text.lower():   # Dialog-Knöpfe stehen in GROSSBUCHSTABEN
             x1, y1, x2, y2 = map(int, m.groups()[1:])
             return (x1 + x2) // 2, (y1 + y2) // 2
     return None
@@ -254,31 +255,30 @@ def main():
         wischen()
     if tippen("Übung hinzufügen"):
         shot("12-uebung-waehlen")
-        if tippen("Hip Thrust") or tippen("Liegestütz"):
-            shot("12b-uebung-hinzugefuegt")
-        elif knoten("Abbrechen"):
+        adb("shell", "input", "text", "Hip")
+        time.sleep(2)
+        shot("12b-suche")
+        if not tippen("Hip Thrust") and knoten("Abbrechen"):
             tippen("Abbrechen")
-    # Pläne: Übung im Plan antippen (Dialog)
-    # Beenden: nach oben scrollen
-    for _ in range(10):
-        adb("shell", "input", "swipe", "540", "800", "540", "2000", "200")
-    time.sleep(1)
+        time.sleep(1)
+        shot("12c-uebung-hinzugefuegt")
+
+    # Training beenden (alle Sätze erledigt, keine Pause läuft)
+    daten_schreiben(daten(jetzt, aktiv=True, alles_fertig=True))
+    oeffnen(0)
     if tippen("Beenden"):
         shot("13-beenden-frage")
-        if not tippen("Mitzählen"):
-            if not tippen("Weglassen"):
-                tippen("Beenden")
+        tippen("Beenden")
         time.sleep(3)
         shot("14-zusammenfassung")
         if tippen("Ansehen"):
             shot("15-gespeichertes-training")
-    # Danach: Startseite und Fortschritt mit dem neuen Training
     oeffnen(0)
     shot("16-start-danach")
+    oeffnen(3, 2, "bankdruecken")
+    shot("16b-uebung-danach")
     oeffnen(1, 3, "p1")
-    for _ in range(3):
-        wischen()
-    if tippen("Face Pulls"):
+    if tippen("Bankdrücken (Langhantel)"):
         shot("17-plan-uebung-dialog")
 
 
