@@ -135,6 +135,7 @@ def oeffnen(tab, seite=0, param="", art=0):
 
 
 def shot(name):
+    anr_weg()
     data = subprocess.run(["adb", "exec-out", "screencap", "-p"], check=True, capture_output=True).stdout
     with open(f"{OUT}/{name}.png", "wb") as f:
         f.write(data)
@@ -152,8 +153,25 @@ def dump():
     return ""
 
 
-def knoten(text):
+def anr_weg():
+    """Schließt „… isn't responding“-Dialoge des Emulators (z. B. vom Launcher) mit „Wait“."""
     xml = dump()
+    for _ in range(3):
+        if "responding" not in xml:
+            return xml
+        m = re.search(r'text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+        if m:
+            x1, y1, x2, y2 = map(int, m.groups())
+            adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+        else:
+            adb("shell", "input", "keyevent", "4")
+        time.sleep(2)
+        xml = dump()
+    return xml
+
+
+def knoten(text):
+    xml = anr_weg()
     for m in re.finditer(r'<node [^>]*text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
         if m.group(1) == text:
             x1, y1, x2, y2 = map(int, m.groups()[1:])
@@ -220,7 +238,7 @@ def main():
     adb("shell", "input", "swipe", "540", "700", "540", "1800", "300")
     time.sleep(1)
     tippen("Überspringen")
-    xml = dump()
+    xml = anr_weg()
     haken = [m for m in re.finditer(r'<node [^>]*text="✓"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)]
     print("Haken gefunden:", len(haken))
     if len(haken) >= 6:
