@@ -273,7 +273,8 @@ final class TrainingAnsicht {
         TextView b = Ui.knopf(a, s, false, 0);
         b.setMinHeight(Ui.dp(a, 40));
         b.setTextSize(13.5f);
-        b.setBackgroundResource(R.drawable.bg_hero_btn);
+        b.setBackgroundResource(R.drawable.bg_pause_knopf);
+        b.setTextColor(a.getColor(R.color.text));
         return b;
     }
 

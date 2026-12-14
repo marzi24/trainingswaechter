@@ -12,8 +12,8 @@ android {
         // Android 9 oder neuer (für Health Connect und den Schlüsselwechsel)
         minSdk = 28
         targetSdk = 35
-        versionCode = 5
-        versionName = '1.4'
+        versionCode = 6
+        versionName = '1.4.1'
     }
 
     // Signatur: Der Schlüssel liegt NICHT im Repository. GitHub entschlüsselt ihn beim Bauen
