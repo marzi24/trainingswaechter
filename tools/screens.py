@@ -115,7 +115,7 @@ def daten(jetzt, aktiv=False, alles_fertig=False):
                         s.pop(f, None)
         a["eintraege"][0]["notiz"] = "Griff etwas enger"
         if not alles_fertig:
-            a["pauseEnde"] = ms(jetzt + timedelta(seconds=75))
+            a["pauseEnde"] = ms(jetzt + timedelta(seconds=300))
             a["pauseLaenge"] = 120
         d["aktiv"] = a
     return d
@@ -298,15 +298,18 @@ def main():
     # Ersten offenen Satz abhaken (Feld leer → Vorschlag wird übernommen)
     adb("shell", "input", "swipe", "540", "700", "540", "1800", "300")
     time.sleep(1)
-    tippen("Überspringen")
+    tippen("Weiter ›")
     xml = anr_weg()
     haken = [m for m in re.finditer(r'<node [^>]*text="✓"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)]
     print("Haken gefunden:", len(haken))
+    shot("11a-vor-dem-abhaken")
     if len(haken) >= 6:
         x1, y1, x2, y2 = map(int, haken[5].groups())
         adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
         time.sleep(2)
     shot("11-satz-abgehakt")
+    wischen()
+    shot("11b-pause-beim-scrollen")
 
     # Übung hinzufügen: runterscrollen, bis der Knopf sichtbar ist
     for _ in range(8):
