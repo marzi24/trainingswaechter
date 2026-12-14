@@ -83,6 +83,7 @@ final class Katalog {
             "beinbeuger|Beinbeuger (liegend)|Beine|k",
             "beinbeuger_sitz|Beinbeuger (sitzend)|Beine|k",
             "rumaenisch|Rumänisches Kreuzheben|Beine|k",
+            "glute_ham_raise|Glute Ham Raise|Beine|kg",
             "ausfallschritte|Ausfallschritte|Beine|k",
             "bulgarisch|Bulgarische Kniebeuge|Beine|k",
             "goblet|Goblet Squat|Beine|k",

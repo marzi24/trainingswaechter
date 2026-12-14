@@ -67,6 +67,10 @@ public class MainActivity extends Activity {
     private static final int REQ_IMPORT = 2;
     private static final int REQ_HC = 3;
     private static final int REQ_BENACHRICHTIGUNG = 4;
+    private static final int REQ_PLAN_EXPORT = 5;
+    private static final int REQ_PLAN_IMPORT = 6;
+    /** Welcher Plan exportiert wird ("" = alle) */
+    private String planExportId = "";
     private static final String STATE_TAB = "tab";
     private static final long UHR_ABSTAND_MS = 20 * 60 * 1000L;
 
@@ -535,6 +539,82 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Einen Plan (oder mit id = null alle Pläne) als Datei speichern – z. B. in Google Drive oder Downloads. */
+    void planExportieren(String id) {
+        Daten.Plan p = id == null ? null : daten.plan(id);
+        if (id != null && p == null) return;
+        if (daten.plaene.isEmpty()) {
+            toast("Noch keine Pläne vorhanden.");
+            return;
+        }
+        planExportId = id == null ? "" : id;
+        String name = p == null ? "Trainingsplaene" : p.name.replaceAll("[^A-Za-z0-9ÄÖÜäöüß _-]", "").trim();
+        if (name.isEmpty()) name = "Trainingsplan";
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("application/json");
+        i.putExtra(Intent.EXTRA_TITLE, name + ".json");
+        try {
+            startActivityForResult(i, REQ_PLAN_EXPORT);
+        } catch (Exception e) {
+            toast("Kein Dateimanager gefunden.");
+        }
+    }
+
+    void planImportieren() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        try {
+            startActivityForResult(i, REQ_PLAN_IMPORT);
+        } catch (Exception e) {
+            toast("Kein Dateimanager gefunden.");
+        }
+    }
+
+    private void planDateiGelesen(String json) {
+        final List<Daten.Plan> gelesen;
+        try {
+            gelesen = Daten.plaeneLesen(json);
+        } catch (Exception e) {
+            toast("In der Datei wurde kein Trainingsplan gefunden.");
+            return;
+        }
+        StringBuilder b = new StringBuilder();
+        for (Daten.Plan p : gelesen) {
+            int uebungen = 0;
+            for (Daten.PlanTag t : p.tage) uebungen += t.uebungen.size();
+            b.append("• ").append(p.name.isEmpty() ? "Plan" : p.name).append(" (")
+                    .append(Fmt.anzahl(p.tage.size(), "Tag", "Tage")).append(", ")
+                    .append(Fmt.anzahl(uebungen, "Übung", "Übungen")).append(")\n");
+        }
+        b.append("\nDeine vorhandenen Pläne bleiben unverändert.");
+        new AlertDialog.Builder(this)
+                .setTitle(gelesen.size() == 1 ? "Plan importieren?" : gelesen.size() + " Pläne importieren?")
+                .setMessage(b.toString())
+                .setPositiveButton(gelesen.size() == 1 ? "Importieren & aktiv setzen" : "Importieren", (d, w) -> {
+                    try {
+                        List<Daten.Plan> neu = daten.plaeneImportieren(json);
+                        if (neu.size() == 1) {
+                            daten.aktiverPlan = neu.get(0).id;
+                            daten.speichern();
+                            toast("„" + neu.get(0).name + "“ importiert und als aktiver Plan gewählt.");
+                            tab = TAB_PLAENE;
+                            zeigeTab(TAB_PLAENE);
+                            oeffne(SEITE_PLAN, neu.get(0).id);
+                        } else {
+                            toast(Fmt.anzahl(neu.size(), "Plan", "Pläne") + " importiert.");
+                            seite = SEITE_KEINE;
+                            zeigeTab(TAB_PLAENE);
+                        }
+                    } catch (Exception e) {
+                        toast("Import fehlgeschlagen.");
+                    }
+                })
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
     private String dateiLesen(Uri uri) throws Exception {
         try (InputStream in = getContentResolver().openInputStream(uri)) {
             if (in == null) throw new Exception();
@@ -569,6 +649,28 @@ public class MainActivity extends Activity {
         }
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
+        if (requestCode == REQ_PLAN_EXPORT) {
+            try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                if (out == null) throw new Exception();
+                List<Daten.Plan> liste = new java.util.ArrayList<>();
+                Daten.Plan p = daten.plan(planExportId);
+                if (p != null) liste.add(p);
+                else liste.addAll(daten.plaene);
+                out.write(daten.planDatei(liste).getBytes(StandardCharsets.UTF_8));
+                toast(liste.size() == 1 ? "Plan gespeichert." : Fmt.anzahl(liste.size(), "Plan", "Pläne") + " gespeichert.");
+            } catch (Exception e) {
+                toast("Plan konnte nicht gespeichert werden.");
+            }
+            return;
+        }
+        if (requestCode == REQ_PLAN_IMPORT) {
+            try {
+                planDateiGelesen(dateiLesen(uri));
+            } catch (Exception e) {
+                toast("Datei konnte nicht gelesen werden.");
+            }
+            return;
+        }
         if (requestCode == REQ_EXPORT) {
             try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
                 if (out == null) throw new Exception();
