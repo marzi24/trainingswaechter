@@ -259,6 +259,23 @@ def main():
     shot("08-koerper")
     oeffnen(4)
     shot("09-mehr")
+    # Health Connect verbinden (Rechte-Dialog von Android)
+    if tippen("Mit Health Connect verbinden"):
+        time.sleep(4)
+        shot("09b-hc-dialog")
+        for text in ("Allow all", "Alle zulassen", "Allow", "Zulassen"):
+            if tippen(text):
+                break
+        time.sleep(3)
+        shot("09c-hc-nach-dialog")
+        for text in ("Allow", "Zulassen", "Done", "Fertig"):
+            if knoten(text):
+                tippen(text)
+                time.sleep(3)
+                shot("09d-hc-weiter")
+                break
+        oeffnen(4)
+        shot("09e-mehr-verbunden")
 
     # Laufendes Training
     daten_schreiben(daten(jetzt, aktiv=True))
