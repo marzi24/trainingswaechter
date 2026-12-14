@@ -126,6 +126,10 @@ public class MainActivity extends Activity {
         scroll = findViewById(R.id.scroll);
         fab = findViewById(R.id.btnFab);
         pauseLeiste = findViewById(R.id.pauseLeiste);
+        // ScrollView setzt das im eigenen Konstruktor zurück – deshalb hier im Code:
+        // Die Liste selbst kann den Fokus übernehmen, bevor ein Eingabefeld ihn bekommt.
+        scroll.setFocusableInTouchMode(true);
+        scroll.setDescendantFocusability(android.view.ViewGroup.FOCUS_BEFORE_DESCENDANTS);
 
         navigationBauen();
         if (savedInstanceState != null) tab = savedInstanceState.getInt(STATE_TAB, TAB_TRAINING);
@@ -328,8 +332,9 @@ public class MainActivity extends Activity {
     /** Eingabefeld verlassen und Tastatur schließen – ohne dass die Liste springt. */
     void eingabeBeenden() {
         View fokus = getCurrentFocus();
+        if (!(fokus instanceof android.widget.EditText)) return;   // kein Feld aktiv → nichts tun
         scroll.requestFocus();
-        if (fokus != null) {
+        {
             android.view.inputmethod.InputMethodManager imm = getSystemService(android.view.inputmethod.InputMethodManager.class);
             if (imm != null) imm.hideSoftInputFromWindow(fokus.getWindowToken(), 0);
         }
