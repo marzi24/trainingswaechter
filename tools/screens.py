@@ -215,6 +215,27 @@ def main():
     shot("02-plaene")
     oeffnen(1, 3, "p1")
     shot("03-plan")
+    # Plan-Import über die Dateiauswahl
+    adb("push", "tools/test-plan.json", "/sdcard/Download/2er Split.json")
+    adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+        "-d", "file:///sdcard/Download/2er%20Split.json", check=False)
+    oeffnen(1)
+    for _ in range(4):
+        if knoten("Importieren"):
+            break
+        wischen()
+    if tippen("Importieren"):
+        time.sleep(3)
+        shot("03b-dateiauswahl")
+        if not tippen("2er Split.json"):
+            tippen("Downloads") or tippen("Download")
+            time.sleep(2)
+            tippen("2er Split.json")
+        time.sleep(2)
+        shot("03c-import-frage")
+        if tippen("Importieren & aktiv setzen"):
+            time.sleep(2)
+            shot("03d-importierter-plan")
     oeffnen(2)
     shot("04-verlauf")
     oeffnen(2, 1, "t0")
