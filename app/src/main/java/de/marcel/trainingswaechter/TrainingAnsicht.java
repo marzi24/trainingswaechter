@@ -366,7 +366,7 @@ final class TrainingAnsicht {
         titel.addView(n);
         List<String> info = new ArrayList<>();
         info.add(u.gruppe);
-        if (!e.ziel.isEmpty()) info.add("Ziel " + e.saetze.size() + " × " + e.ziel);
+        if (!e.ziel.isEmpty()) info.add("Ziel " + (e.saetze.size() - e.aufwaermSaetze()) + " × " + e.ziel);
         info.add("Pause " + Fmt.pause(e.pause > 0 ? e.pause : a.standardPause()));
         titel.addView(Ui.text(c, String.join(" · ", info), 12.5f, R.color.text_secondary, false));
         final List<Katalog.Variante> familie = Katalog.familie(u.id);
