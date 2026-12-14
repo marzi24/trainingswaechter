@@ -263,6 +263,9 @@ def main():
     if tippen("Mit Health Connect verbinden"):
         time.sleep(4)
         shot("09b-hc-dialog")
+        if tippen("Get started"):
+            time.sleep(3)
+            shot("09b2-hc-rechte")
         for text in ("Allow all", "Alle zulassen", "Allow", "Zulassen"):
             if tippen(text):
                 break
