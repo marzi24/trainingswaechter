@@ -420,6 +420,37 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_BENACHRICHTIGUNG && daten.aktiv != null) Pause.laeuftAnzeigen(this, daten.aktiv);
+        if (requestCode == REQ_HC) {   // ab Android 14
+            boolean ok;
+            try {
+                ok = Gesundheit.ergebnisBerechtigung(permissions, grantResults);
+            } catch (Exception e) {
+                ok = false;
+            }
+            uhrRechteErgebnis(ok);
+        }
+    }
+
+    /** Nach dem Dialog „Zugriff erlauben“ von Health Connect. */
+    private void uhrRechteErgebnis(boolean ok) {
+        if (ok) {
+            prefs.edit().putBoolean(PREF_UHR, true).putLong(PREF_UHR_LETZTER, 0).apply();
+            uhrMeldung = null;
+            toast("Verbunden – Daten werden geholt …");
+            uhrAbgleichen(true);
+            return;
+        }
+        neuZeichnen();
+        // Android zeigt den Dialog nach zweimaligem Ablehnen nicht mehr – dann von Hand erlauben
+        new AlertDialog.Builder(this)
+                .setTitle("Kein Zugriff erteilt")
+                .setMessage("Die App braucht mindestens das Recht, Trainings zu lesen.\n\n"
+                        + "Erlaube es in Health Connect von Hand: dort „Trainingswächter“ antippen und "
+                        + "„Alle zulassen“ (bzw. Training, Herzfrequenz, Kalorien, Strecke) einschalten. "
+                        + "Danach hier nochmal „Mit Health Connect verbinden“ tippen.")
+                .setPositiveButton("Health Connect öffnen", (d, w) -> Gesundheit.rechteSeiteOeffnen(this))
+                .setNegativeButton("Später", null)
+                .show();
     }
 
     // ------------------------------------------------------------------ Uhr / Health Connect
@@ -443,11 +474,22 @@ public class MainActivity extends Activity {
                     .show();
             return;
         }
-        try {
-            Gesundheit.anfragen(this, REQ_HC);
-        } catch (Exception e) {
-            toast("Health Connect konnte nicht geöffnet werden.");
-        }
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            boolean schon = Gesundheit.hatRechte(app);
+            runOnUiThread(() -> {
+                if (schon) {
+                    uhrRechteErgebnis(true);
+                    return;
+                }
+                try {
+                    Gesundheit.anfragen(this, REQ_HC);
+                } catch (Exception e) {
+                    toast("Health Connect konnte nicht geöffnet werden.");
+                    uhrRechteErgebnis(false);
+                }
+            });
+        }).start();
     }
 
     void uhrTrennen() {
@@ -636,15 +678,7 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 ok = false;
             }
-            if (ok) {
-                prefs.edit().putBoolean(PREF_UHR, true).putLong(PREF_UHR_LETZTER, 0).apply();
-                uhrMeldung = null;
-                toast("Verbunden – Daten werden geholt …");
-                uhrAbgleichen(true);
-            } else {
-                toast("Kein Zugriff erteilt.");
-                neuZeichnen();
-            }
+            uhrRechteErgebnis(ok);
             return;
         }
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;

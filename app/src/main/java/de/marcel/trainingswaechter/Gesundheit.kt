@@ -3,6 +3,8 @@ package de.marcel.trainingswaechter
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
@@ -58,11 +60,47 @@ object Gesundheit {
         false
     }
 
-    /** Öffnet den Health-Connect-Dialog „Zugriff erlauben“. Ergebnis kommt in onActivityResult. */
+    /**
+     * Öffnet den Dialog „Zugriff erlauben“.
+     * - Ab Android 14 gehört Health Connect zu Android selbst: Die Rechte werden wie normale
+     *   App-Berechtigungen angefragt, das Ergebnis kommt in onRequestPermissionsResult.
+     * - Bis Android 13 übernimmt die Health-Connect-App den Dialog, das Ergebnis kommt in onActivityResult.
+     */
     @JvmStatic
     fun anfragen(a: Activity, requestCode: Int) {
-        val vertrag = PermissionController.createRequestPermissionResultContract()
-        a.startActivityForResult(vertrag.createIntent(a, RECHTE), requestCode)
+        if (Build.VERSION.SDK_INT >= 34) {
+            a.requestPermissions(RECHTE.toTypedArray(), requestCode)
+        } else {
+            val vertrag = PermissionController.createRequestPermissionResultContract()
+            a.startActivityForResult(vertrag.createIntent(a, RECHTE), requestCode)
+        }
+    }
+
+    /** Ergebnis ab Android 14: true, wenn mindestens das Lesen von Trainings erlaubt wurde */
+    @JvmStatic
+    fun ergebnisBerechtigung(rechte: Array<String>, ergebnisse: IntArray): Boolean {
+        val training = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
+        for (i in rechte.indices) {
+            if (rechte[i] == training && i < ergebnisse.size && ergebnisse[i] == PackageManager.PERMISSION_GRANTED) return true
+        }
+        return false
+    }
+
+    /** Öffnet die Health-Connect-Seite mit den Rechten genau dieser App (zum Erlauben von Hand). */
+    @JvmStatic
+    fun rechteSeiteOeffnen(a: Activity) {
+        if (Build.VERSION.SDK_INT >= 34) {
+            try {
+                a.startActivity(
+                    Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS")
+                        .putExtra(Intent.EXTRA_PACKAGE_NAME, a.packageName)
+                )
+                return
+            } catch (e: Exception) {
+                // weiter mit der allgemeinen Seite
+            }
+        }
+        einstellungenOeffnen(a)
     }
 
     /** Wertet das Ergebnis des Dialogs aus: true, wenn mindestens das Lesen von Trainings erlaubt ist */
