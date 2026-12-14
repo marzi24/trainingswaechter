@@ -43,6 +43,11 @@ final class Daten {
         String gruppe;
         String art;
         boolean eigen;
+        /**
+         * Anteil des Körpergewichts, der bei Körpergewichts-Übungen mitbewegt wird
+         * (Klimmzüge, Dips = 1, Liegestütz ≈ 0,65, sonst 0 = nur Zusatzgewicht zählt).
+         */
+        double kgAnteil;
 
         Uebung(String id, String name, String gruppe, String art, boolean eigen) {
             this.id = id;
@@ -62,6 +67,8 @@ final class Daten {
         Double min;
         boolean fertig;
         boolean aufwaermen;
+        /** Griffvariante, z. B. „Untergriff“ (null = keine Angabe) */
+        String griff;
 
         Satz kopie() {
             Satz s = new Satz();
@@ -72,6 +79,7 @@ final class Daten {
             s.min = min;
             s.fertig = fertig;
             s.aufwaermen = aufwaermen;
+            s.griff = griff;
             return s;
         }
 
@@ -108,13 +116,6 @@ final class Daten {
                 default: return wdh != null && kg != null;
             }
         }
-
-        /** Bewegtes Gewicht dieses Satzes (für das Trainingsvolumen) */
-        double volumen(String art) {
-            if (aufwaermen || !fertig) return 0;
-            if ((KRAFT.equals(art) || KOERPER.equals(art)) && kg != null && wdh != null) return Math.max(0, kg) * wdh;
-            return 0;
-        }
     }
 
     /** Eine Übung innerhalb eines Trainings mit ihren Sätzen. */
@@ -127,9 +128,16 @@ final class Daten {
         /** Wiederholungsziel aus dem Plan, z. B. „8–12“ (nur zur Anzeige) */
         String ziel = "";
 
+        /** Erledigte Arbeitssätze (Aufwärmsätze zählen nicht mit) */
         int fertigeSaetze() {
             int n = 0;
-            for (Satz s : saetze) if (s.fertig) n++;
+            for (Satz s : saetze) if (s.fertig && !s.aufwaermen) n++;
+            return n;
+        }
+
+        int aufwaermSaetze() {
+            int n = 0;
+            for (Satz s : saetze) if (s.aufwaermen) n++;
             return n;
         }
     }
@@ -188,6 +196,10 @@ final class Daten {
         String wdh = "8–12";
         /** Sekunden, 0 = Standard */
         int pause;
+        /** Anzahl Aufwärmsätze vor den Arbeitssätzen */
+        int aufwaermen;
+        /** Standard-Griff für alle Sätze (leer = keiner) */
+        String griff = "";
 
         PlanUebung kopie() {
             PlanUebung p = new PlanUebung();
@@ -195,6 +207,8 @@ final class Daten {
             p.saetze = saetze;
             p.wdh = wdh;
             p.pause = pause;
+            p.aufwaermen = aufwaermen;
+            p.griff = griff;
             return p;
         }
     }
@@ -308,6 +322,26 @@ final class Daten {
         return p;
     }
 
+    /**
+     * Körpergewicht an einem Tag: der letzte Wert an oder vor diesem Tag,
+     * sonst der früheste danach. null, wenn nie ein Gewicht eingetragen wurde.
+     */
+    Double koerpergewichtAm(LocalDate tag) {
+        Double danach = null;
+        for (Koerperwert k : koerper) {   // neuester zuerst
+            if (k.gewicht == null) continue;
+            if (!k.datum.isAfter(tag)) return k.gewicht;
+            danach = k.gewicht;
+        }
+        return danach;
+    }
+
+    /** Eigene Übung mit diesem Namen (Groß-/Kleinschreibung egal) oder null. */
+    Uebung eigeneMitNamen(String name) {
+        for (Uebung u : eigeneUebungen) if (u.name.equalsIgnoreCase(name.trim())) return u;
+        return null;
+    }
+
     Training training(String id) {
         for (Training t : trainings) if (t.id.equals(id)) return t;
         return null;
@@ -343,6 +377,7 @@ final class Daten {
                 j.put("name", u.name);
                 j.put("gruppe", u.gruppe);
                 j.put("art", u.art);
+                if (u.kgAnteil > 0) j.put("kgAnteil", u.kgAnteil);
                 ue.put(j);
             }
             o.put("eigeneUebungen", ue);
@@ -426,6 +461,7 @@ final class Daten {
                 putD(sj, "min", s.min);
                 sj.put("fertig", s.fertig);
                 if (s.aufwaermen) sj.put("auf", true);
+                if (s.griff != null && !s.griff.isEmpty()) sj.put("griff", s.griff);
                 sa.put(sj);
             }
             ej.put("saetze", sa);
@@ -475,6 +511,8 @@ final class Daten {
                 s.min = getD(sj, "min");
                 s.fertig = sj.optBoolean("fertig");
                 s.aufwaermen = sj.optBoolean("auf");
+                String g = sj.optString("griff", "");
+                s.griff = g.isEmpty() ? null : g;
                 e.saetze.add(s);
             }
             t.eintraege.add(e);
@@ -498,6 +536,8 @@ final class Daten {
                 uj.put("saetze", u.saetze);
                 uj.put("wdh", u.wdh);
                 uj.put("pause", u.pause);
+                if (u.aufwaermen > 0) uj.put("aufwaermen", u.aufwaermen);
+                if (u.griff != null && !u.griff.isEmpty()) uj.put("griff", u.griff);
                 ua.put(uj);
             }
             dj.put("uebungen", ua);
@@ -527,6 +567,8 @@ final class Daten {
                 u.saetze = uj.optInt("saetze", 3);
                 u.wdh = uj.optString("wdh", "8–12");
                 u.pause = uj.optInt("pause");
+                u.aufwaermen = Math.max(0, uj.optInt("aufwaermen"));
+                u.griff = uj.optString("griff", "");
                 d.uebungen.add(u);
             }
             p.tage.add(d);
@@ -545,8 +587,10 @@ final class Daten {
         JSONArray ue = o.optJSONArray("eigeneUebungen");
         if (ue != null) for (int i = 0; i < ue.length(); i++) {
             JSONObject j = ue.getJSONObject(i);
-            eigeneUebungen.add(new Uebung(j.optString("id"), j.optString("name"),
-                    j.optString("gruppe", "Sonstiges"), j.optString("art", KRAFT), true));
+            Uebung u = new Uebung(j.optString("id"), j.optString("name"),
+                    j.optString("gruppe", "Sonstiges"), j.optString("art", KRAFT), true);
+            u.kgAnteil = j.optDouble("kgAnteil", 0);
+            eigeneUebungen.add(u);
         }
         JSONArray tr = o.optJSONArray("trainings");
         if (tr != null) for (int i = 0; i < tr.length(); i++) trainings.add(trainingAus(tr.getJSONObject(i)));
@@ -601,6 +645,7 @@ final class Daten {
                     j.put("name", e.name);
                     j.put("gruppe", e.gruppe);
                     j.put("art", e.art);
+                    if (e.kgAnteil > 0) j.put("kgAnteil", e.kgAnteil);
                     ue.put(j);
                 }
             }
@@ -644,7 +689,9 @@ final class Daten {
             if (gleich != null) {
                 umbenennen.put(id, gleich.id);
             } else {
-                eigeneUebungen.add(new Uebung(id, name, j.optString("gruppe", "Sonstiges"), j.optString("art", KRAFT), true));
+                Uebung neu = new Uebung(id, name, j.optString("gruppe", "Sonstiges"), j.optString("art", KRAFT), true);
+                neu.kgAnteil = j.optDouble("kgAnteil", 0);
+                eigeneUebungen.add(neu);
             }
         }
         for (Plan p : neu) {

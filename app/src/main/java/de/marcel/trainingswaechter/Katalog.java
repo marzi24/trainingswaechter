@@ -124,8 +124,62 @@ final class Katalog {
             "seilspringen|Seilspringen|Cardio|c",
     };
 
+    /**
+     * Anteil des Körpergewichts, der beim bewegten Gewicht mitzählt.
+     * Klimmzüge und Dips: das ganze Körpergewicht. Liegestütz: etwa 65 % (Füße tragen den Rest).
+     */
+    private static final String[] KOERPER_ANTEIL = {
+            "klimmzug|1", "klimmzug_eng|1", "dips|1", "dips_brust|1", "liegestuetz|0.65",
+    };
+
+    /**
+     * Übungs-Familien: dieselbe Bewegung mit verschiedenen Geräten/Varianten.
+     * Im Training kann man per Auswahlmenü zwischen ihnen wechseln (z. B. Rudern → Langhantel/Kabel/…).
+     * Format: Familienname | Kennung:Variante, Kennung:Variante, …
+     */
+    private static final String[] FAMILIEN = {
+            "Bankdrücken|bankdruecken:Langhantel,bankdruecken_kh:Kurzhantel,brustpresse:Maschine",
+            "Schrägbankdrücken|schraegbank:Langhantel,schraegbank_kh:Kurzhantel",
+            "Fliegende|butterfly:Maschine,fliegende_kh:Kurzhantel,kabelzug_cross:Kabel",
+            "Dips|dips:Trizeps (aufrecht),dips_brust:Brust (vorgebeugt)",
+            "Rudern|rudern_lh:Langhantel,rudern_kh:Kurzhantel (einarmig),rudern_kabel:Kabel (sitzend),"
+                    + "rudern_maschine:Maschine,t_bar:T-Bar",
+            "Schulterdrücken|schulterdruecken:Langhantel,schulterdruecken_kh:Kurzhantel,schulterpresse:Maschine,arnold:Arnold Press",
+            "Seitheben|seitheben:Kurzhantel,seitheben_kabel:Kabel",
+            "Bizeps-Curls|curl_lh:Langhantel,curl_kh:Kurzhantel,hammer:Hammer (Kurzhantel),curl_kabel:Kabel,"
+                    + "scott:Scott-Bank,konzentration:Konzentration",
+            "Trizepsdrücken|trizeps_kabel:Kabel (Stange),trizeps_seil:Kabel (Seil),trizeps_ueberkopf:Überkopf,"
+                    + "french_press:French Press,kickbacks:Kickbacks",
+            "Kniebeuge|kniebeuge:Langhantel,frontkniebeuge:Front,goblet:Goblet,hackenschmidt:Hackenschmidt",
+            "Kreuzheben|kreuzheben:Klassisch,rumaenisch:Rumänisch",
+            "Beinbeuger|beinbeuger:Liegend,beinbeuger_sitz:Sitzend",
+            "Wadenheben|wadenheben_stehend:Stehend,wadenheben_sitzend:Sitzend,wadenheben_presse:Beinpresse",
+    };
+
+    /** Griffvarianten zur Auswahl pro Satz */
+    static final String[] GRIFFE = {"Obergriff", "Obergriff breit", "Obergriff eng", "Untergriff", "Untergriff eng",
+            "Neutralgriff", "Neutralgriff eng", "Kreuzgriff"};
+
+    /** Übungen, bei denen die Griff-Auswahl gleich angezeigt wird (bei allen anderen übers Satz-Menü) */
+    private static final String[] GRIFF_UEBUNGEN = {"klimmzug", "klimmzug_eng", "latzug", "latzug_eng", "rudern_lh",
+            "rudern_kabel", "rudern_maschine", "t_bar", "bankdruecken", "schraegbank", "curl_lh", "curl_kabel", "scott",
+            "trizeps_kabel", "kreuzheben", "aufrechtes_rudern", "umsetzen", "ueberzuege"};
+
+    /** Eine Variante innerhalb einer Familie */
+    static final class Variante {
+        final String id;
+        final String name;
+
+        Variante(String id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+    }
+
     private static List<Daten.Uebung> alle;
     private static Map<String, Daten.Uebung> nachId;
+    private static Map<String, List<Variante>> familieVon;
+    private static Map<String, String> familienName;
 
     private static synchronized void laden() {
         if (alle != null) return;
@@ -145,6 +199,55 @@ final class Katalog {
             nachId.put(u.id, u);
         }
         alle = Collections.unmodifiableList(alle);
+        for (String z : KOERPER_ANTEIL) {
+            String[] t = z.split("\\|");
+            Daten.Uebung u = nachId.get(t[0]);
+            if (u != null) u.kgAnteil = Double.parseDouble(t[1]);
+        }
+        familieVon = new HashMap<>();
+        familienName = new HashMap<>();
+        for (String z : FAMILIEN) {
+            String[] t = z.split("\\|");
+            List<Variante> l = new ArrayList<>();
+            for (String v : t[1].split(",")) {
+                String[] iv = v.split(":", 2);
+                if (nachId.containsKey(iv[0])) l.add(new Variante(iv[0], iv[1]));
+            }
+            if (l.size() < 2) continue;
+            for (Variante v : l) {
+                familieVon.put(v.id, Collections.unmodifiableList(l));
+                familienName.put(v.id, t[0]);
+            }
+        }
+    }
+
+    /** Alle Varianten der Familie dieser Übung (mit gleicher Art) oder null, wenn sie keine hat. */
+    static List<Variante> familie(String id) {
+        laden();
+        List<Variante> l = familieVon.get(id);
+        if (l == null) return null;
+        String art = nachId.get(id).art;
+        List<Variante> gleich = new ArrayList<>();
+        for (Variante v : l) if (nachId.get(v.id).art.equals(art)) gleich.add(v);
+        return gleich.size() < 2 ? null : gleich;
+    }
+
+    static String familienName(String id) {
+        laden();
+        return familienName.get(id);
+    }
+
+    /** Name der Variante dieser Übung innerhalb ihrer Familie (z. B. „Langhantel“) oder null. */
+    static String varianteName(String id) {
+        List<Variante> l = familie(id);
+        if (l == null) return null;
+        for (Variante v : l) if (v.id.equals(id)) return v.name;
+        return null;
+    }
+
+    static boolean griffUebung(String id) {
+        for (String g : GRIFF_UEBUNGEN) if (g.equals(id)) return true;
+        return false;
     }
 
     static List<Daten.Uebung> alle() {

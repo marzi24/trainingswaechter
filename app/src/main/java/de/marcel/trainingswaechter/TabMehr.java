@@ -157,6 +157,19 @@ final class TabMehr {
         r.addView(imp, Ui.gewicht(1));
         sk.addView(r, Ui.breit());
 
+        // ---- Frühere Trainings übernehmen
+        LinearLayout tk = Ui.karte(root);
+        Ui.kartenTitel(tk, "Frühere Trainings importieren");
+        tk.addView(Ui.hinweis(c, "Übernimmt deine alten Trainings aus einer CSV-Datei – z. B. aus Hevy "
+                + "(Profil → Einstellungen → Daten exportieren & importieren → Trainings exportieren) oder Strong. "
+                + "Die Übungen werden automatisch zugeordnet, unbekannte kannst du selbst zuordnen. "
+                + "Schon vorhandene Trainings werden übersprungen."));
+        TextView timp = Ui.knopf(c, "CSV-Datei auswählen", false, R.drawable.ic_plus);
+        timp.setOnClickListener(v -> a.trainingsImportieren());
+        LinearLayout.LayoutParams tlp = Ui.breit();
+        tlp.topMargin = Ui.dp(c, 12);
+        tk.addView(timp, tlp);
+
         // ---- Über
         LinearLayout ik = Ui.karte(root);
         Ui.kartenTitel(ik, "Über die App");
