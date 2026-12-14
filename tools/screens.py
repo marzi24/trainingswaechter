@@ -252,6 +252,9 @@ def main():
         shot("07c-so-gehts-ende")
         adb("shell", "input", "keyevent", "4")
         time.sleep(1)
+    for uid in ("plank", "latzug", "kettlebell_swing"):
+        oeffnen(3, 2, uid)
+        shot("07d-uebung-" + uid)
     oeffnen(3, 0, "", 1)
     shot("08-koerper")
     oeffnen(4)
