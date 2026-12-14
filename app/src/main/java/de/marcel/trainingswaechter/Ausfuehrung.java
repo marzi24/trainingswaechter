@@ -45,9 +45,27 @@ final class Ausfuehrung {
         return bild(c, uebungId, 'a') != 0;
     }
 
+    /** Hinweis, wenn das Bild eine ähnliche Variante zeigt (oder null). */
+    static String bildHinweis(String uebungId) {
+        switch (uebungId) {
+            case "latzug": return "Bild zeigt den Latzug im Untergriff – mit breitem Obergriff ist die Bewegung gleich.";
+            case "butterfly": return "Bild zeigt Fliegende mit Kurzhanteln – an der Butterfly-Maschine ist der Bogen derselbe.";
+            case "rudern_maschine": return "Bild zeigt Rudern am Kabel – an der Rudermaschine ist die Bewegung gleich.";
+            case "crunch_maschine": return "Bild zeigt den Crunch am Kabel im Sitzen – an der Bauchmaschine ist die Bewegung gleich.";
+            case "hip_thrust": return "Bild zeigt die Glute Bridge am Boden – beim Hip Thrust liegt der obere Rücken auf einer Bank.";
+            case "glute_ham_raise": return "Bild zeigt eine ähnliche Übung an der Glute-Ham-Bank.";
+            case "thruster": return "Start: Frontkniebeuge unten · Ende: Stange über dem Kopf.";
+            case "rudern_lh": return "Bild zeigt den Untergriff – mit Obergriff ist die Bewegung gleich.";
+            case "schulterdruecken_kh": return "Bild zeigt die einarmige Variante im Stehen.";
+            case "reverse_fly": return "Bild zeigt die Variante mit Kurzhanteln.";
+            default: return null;
+        }
+    }
+
     /** Kleines Vorschaubild (Endposition), eingefärbt in der Textfarbe. Null, wenn es keins gibt. */
     static ImageView vorschau(Context c, String uebungId, int groesseDp) {
         int id = bild(c, uebungId, 'b');
+        if (id == 0) id = bild(c, uebungId, 'a');
         if (id == 0) return null;
         ImageView v = new ImageView(c);
         v.setImageResource(id);
@@ -66,7 +84,7 @@ final class Ausfuehrung {
      */
     static FrameLayout animation(Context c, String uebungId, int hoeheDp) {
         final int a = bild(c, uebungId, 'a'), b = bild(c, uebungId, 'b');
-        if (a == 0 || b == 0) return null;
+        if (a == 0) return null;
         FrameLayout rahmen = new FrameLayout(c);
         rahmen.setBackgroundResource(R.drawable.bg_feld_klein);
         final ImageView v = new ImageView(c);
@@ -76,6 +94,7 @@ final class Ausfuehrung {
         int p = Ui.dp(c, 10);
         v.setPadding(p, p, p, p);
         rahmen.addView(v, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, Ui.dp(c, hoeheDp)));
+        if (b == 0) return rahmen;   // nur ein Bild (z. B. Plank): Standbild
         final TextView phase = Ui.text(c, "Start", 11.5f, R.color.text_secondary, true);
         phase.setPadding(Ui.dp(c, 10), Ui.dp(c, 6), Ui.dp(c, 10), 0);
         rahmen.addView(phase, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START));
@@ -129,8 +148,15 @@ final class Ausfuehrung {
             LinearLayout.LayoutParams lp = Ui.breit();
             lp.topMargin = Ui.dp(c, 12);
             box.addView(anim, lp);
-            TextView hinweis = Ui.text(c, "Start- und Endposition im Wechsel · antippen zum Anhalten · " + BILDNACHWEIS,
-                    11, R.color.text_secondary, false);
+            boolean wechsel = bild(c, uebungId, 'b') != 0;
+            String variante = bildHinweis(uebungId);
+            if (variante != null) {
+                TextView vt = Ui.text(c, variante, 12.5f, R.color.text, false);
+                vt.setPadding(0, Ui.dp(c, 8), 0, 0);
+                box.addView(vt);
+            }
+            TextView hinweis = Ui.text(c, (wechsel ? "Start- und Endposition im Wechsel · antippen zum Anhalten · " : "")
+                    + BILDNACHWEIS, 11, R.color.text_secondary, false);
             hinweis.setPadding(0, Ui.dp(c, 6), 0, 0);
             box.addView(hinweis);
         }

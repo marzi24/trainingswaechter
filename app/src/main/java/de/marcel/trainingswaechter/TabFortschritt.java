@@ -170,7 +170,9 @@ final class TabFortschritt {
         android.widget.FrameLayout anim = Ausfuehrung.animation(c, id, 190);
         if (anim != null) {
             ak.addView(anim, Ui.breit());
-            TextView nachweis = Ui.text(c, Ausfuehrung.BILDNACHWEIS, 11, R.color.text_secondary, false);
+            String variante = Ausfuehrung.bildHinweis(id);
+            TextView nachweis = Ui.text(c, (variante != null ? variante + "\n" : "") + Ausfuehrung.BILDNACHWEIS,
+                    11, R.color.text_secondary, false);
             nachweis.setPadding(0, Ui.dp(c, 6), 0, Ui.dp(c, 8));
             ak.addView(nachweis);
         }

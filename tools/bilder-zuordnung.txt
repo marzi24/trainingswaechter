@@ -1,60 +1,82 @@
+# Übungs-Kennung  Bild_Start  [Bild_Ende]
+# 0042 = Paar 0042-relaxation/-tension aus dist/png, 0042-relaxation = Einzelbild aus dist/png,
+# u:430a = src/images-png-unknown/430a.svg.png. Nur ein Bild = Standbild ohne Wechsel.
+ab_roller 0286
+abduktoren 0156
+adduktoren 0157
+aufrechtes_rudern 0014
+ausfallschritte 0115
 bankdruecken 0042
 bankdruecken_kh 0055
-schraegbank 0043
-schraegbank_kh 0061
-negativbank 0051
-brustpresse 0066
-fliegende_kh 0056
-kabelzug_cross 0048
-dips_brust 0054
-liegestuetz 0077
-kreuzheben 0099
-klimmzug 0087
-klimmzug_eng 0090
-latzug_eng 0096
-rudern_lh 0026
-rudern_kh 0024
-rudern_kabel 0025
-t_bar 0029
-ueberzuege 0092
-hyperextension 0103
-schulterdruecken 0004
-schulterdruecken_kh 0038
-seitheben 0018
-frontheben 0033
-reverse_fly 0032
-aufrechtes_rudern 0014
-shrugs 0030
-curl_lh 0211
-curl_kh 0224
-hammer 0227
-scott 0239
-curl_kabel 0212
-konzentration 0220
-trizeps_kabel 0205
-trizeps_seil 0206
-french_press 0183
-trizeps_ueberkopf 0192
-enges_bankdruecken 0049
-dips 0172
-kickbacks 0204
-kniebeuge 0122
-frontkniebeuge 0138
-beinpresse 0127
-hackenschmidt 0123
-beinstrecker 0142
 beinbeuger 0117
 beinbeuger_sitz 0119
-rumaenisch 0118
-ausfallschritte 0115
-adduktoren 0157
-abduktoren 0156
-glute_bridge 0109
-kickback_kabel 0112
-wadenheben_stehend 0282
-wadenheben_sitzend 0279
-wadenheben_presse 0273
+beinheben u:753a u:753b
+beinpresse 0127
+beinstrecker 0142
+brustpresse 0066
+bulgarisch 0132
+butterfly 0056
 crunch 0291
-crunch_kabel 0288
-ab_roller 0286
+crunch_kabel u:732a u:732b
+crunch_maschine 0288
+curl_kabel 0212
+curl_kh 0224
+curl_lh 0211
+dips 0172
+dips_brust 0054
+enges_bankdruecken 0049
+face_pull u:327a u:327b
+farmers_walk u:354a
+fliegende_kh 0056
+french_press 0183
+frontheben 0033
+frontkniebeuge 0138
+glute_bridge 0109
+glute_ham_raise u:867a u:867b
+goblet u:473a u:473b
+hackenschmidt 0123
+hammer 0227
+hip_thrust 0109
+hyperextension 0103
+kabelzug_cross 0048
+kettlebell_swing u:430a u:430c
+kickback_kabel 0112
+kickbacks 0204
+klimmzug 0087
+klimmzug_eng 0090
+kniebeuge 0122
+konzentration 0220
+kreuzheben 0099
+latzug 0093
+latzug_eng 0096
+liegestuetz 0077
+mountain_climber u:554a u:554b
+negativbank 0051
+plank u:848
+reverse_fly 0032
+rudern_kabel 0025
+rudern_kh 0024
+rudern_lh 0026
+rudern_maschine 0025
+rumaenisch 0118
+russian_twist u:616a u:616b
+schraegbank 0043
+schraegbank_kh 0061
+schulterdruecken 0004
+schulterdruecken_kh 0038
+schulterpresse u:719b u:719a
+scott 0239
+seilspringen u:483
+seitheben 0018
 seitstuetz 0113
+shrugs 0030
+t_bar 0029
+thruster 0138-relaxation u:293d
+trizeps_kabel 0205
+trizeps_seil 0206
+trizeps_ueberkopf 0192
+ueberzuege 0092
+umsetzen u:630a u:630b
+wadenheben_presse 0273
+wadenheben_sitzend 0279
+wadenheben_stehend 0282
