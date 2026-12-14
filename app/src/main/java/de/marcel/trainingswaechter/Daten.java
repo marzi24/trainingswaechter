@@ -689,9 +689,9 @@ final class Daten {
             if (gleich != null) {
                 umbenennen.put(id, gleich.id);
             } else {
-                Uebung neu = new Uebung(id, name, j.optString("gruppe", "Sonstiges"), j.optString("art", KRAFT), true);
-                neu.kgAnteil = j.optDouble("kgAnteil", 0);
-                eigeneUebungen.add(neu);
+                Uebung angelegt = new Uebung(id, name, j.optString("gruppe", "Sonstiges"), j.optString("art", KRAFT), true);
+                angelegt.kgAnteil = j.optDouble("kgAnteil", 0);
+                eigeneUebungen.add(angelegt);
             }
         }
         for (Plan p : neu) {
