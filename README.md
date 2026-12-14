@@ -7,4 +7,4 @@ Pausen-Timer, Fortschritt mit Rekorden, Körperwerte und Läufe/Radtouren von de
 - Kein Internet, keine Werbung, kein Abo – alle Daten bleiben auf dem Handy.
 - Die APK baut GitHub automatisch: **Releases → „Neueste Version“**.
 
-Alles Weitere steht in der [ANLEITUNG.md](ANLEITUNG.md).
+Alles Weitere steht in der [ANLEITUNG.md](ANLEITUNG.md), was neu ist im [CHANGELOG.md](CHANGELOG.md).

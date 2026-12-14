@@ -98,9 +98,18 @@ jobs:
           VERSION=$(grep -oP "versionName = '\K[^']+" app/build.gradle)
           FILE="Trainingswaechter-${VERSION}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$FILE"
+          # Release-Text: der Abschnitt dieser Version aus CHANGELOG.md (falls vorhanden)
+          NOTES=""
+          if [ -f CHANGELOG.md ]; then
+            NOTES=$(awk -v v="## ${VERSION}" 'index($0, "## ") == 1 { drin = (index($0, v) == 1); next } drin' CHANGELOG.md)
+          fi
+          {
+            if [ -n "$NOTES" ]; then printf '%s\n\n---\n' "$NOTES"; fi
+            printf 'Version %s, automatisch gebaut aus Commit %s. Auf dem Handy %s antippen und installieren (bei Updates über die installierte Version drüber).\n' "$VERSION" "${GITHUB_SHA::7}" "$FILE"
+          } > release-notes.md
           gh release delete neueste --yes --cleanup-tag || true
           gh release create neueste "$FILE" \
             --target "${GITHUB_SHA}" \
             --title "Trainingswächter ${VERSION}" \
-            --notes "Version ${VERSION}, automatisch gebaut aus Commit ${GITHUB_SHA::7}. Auf dem Handy ${FILE} antippen und installieren (bei Updates über die installierte Version drüber)." \
+            --notes-file release-notes.md \
             --latest
