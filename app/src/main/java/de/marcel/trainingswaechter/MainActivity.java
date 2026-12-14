@@ -83,6 +83,8 @@ public class MainActivity extends Activity {
     private LinearLayout inhalt;
     private ScrollView scroll;
     TextView fab;
+    /** Schwebende Leiste unten für den Pausen-Timer (füllt TrainingAnsicht) */
+    FrameLayout pauseLeiste;
     private final FrameLayout[] navPills = new FrameLayout[TAB_NAMEN.length];
     private final ImageView[] navIcons = new ImageView[TAB_NAMEN.length];
     private final TextView[] navLabels = new TextView[TAB_NAMEN.length];
@@ -123,6 +125,7 @@ public class MainActivity extends Activity {
         inhalt = findViewById(R.id.inhalt);
         scroll = findViewById(R.id.scroll);
         fab = findViewById(R.id.btnFab);
+        pauseLeiste = findViewById(R.id.pauseLeiste);
 
         navigationBauen();
         if (savedInstanceState != null) tab = savedInstanceState.getInt(STATE_TAB, TAB_TRAINING);
@@ -281,6 +284,8 @@ public class MainActivity extends Activity {
         final int y = positionBehalten ? scroll.getScrollY() : 0;
         inhalt.removeAllViews();
         ansicht = null;
+        pauseLeiste.removeAllViews();
+        pauseLeiste.setVisibility(View.GONE);
         fab.setVisibility(View.GONE);
         fab.setOnClickListener(null);
         if (seite == SEITE_TRAINING) {
@@ -318,6 +323,16 @@ public class MainActivity extends Activity {
         }
         bildschirmWachPruefen();
         scroll.post(() -> scroll.scrollTo(0, y));
+    }
+
+    /** Eingabefeld verlassen und Tastatur schließen – ohne dass die Liste springt. */
+    void eingabeBeenden() {
+        View fokus = getCurrentFocus();
+        scroll.requestFocus();
+        if (fokus != null) {
+            android.view.inputmethod.InputMethodManager imm = getSystemService(android.view.inputmethod.InputMethodManager.class);
+            if (imm != null) imm.hideSoftInputFromWindow(fokus.getWindowToken(), 0);
+        }
     }
 
     void nachUntenScrollen() {

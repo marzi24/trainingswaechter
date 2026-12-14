@@ -40,7 +40,7 @@ final class TrainingAnsicht {
 
     // Für die Anzeige, die jede Sekunde aufgefrischt wird
     private TextView laufzeit;
-    private LinearLayout pausenKarte;
+    private View pausenKarte;
     private TextView pausenZeit;
     private TextView pausenTitel;
     private LinearLayout pausenBalken;
@@ -101,7 +101,7 @@ final class TrainingAnsicht {
         root.addView(kopf, Ui.breit());
 
         if (bearbeiten) zeitKarte(root);
-        else pausenKarteBauen(root);
+        else pausenLeisteBauen();
 
         if (t.eintraege.isEmpty()) {
             LinearLayout leer = Ui.karte(root);
@@ -198,29 +198,55 @@ final class TrainingAnsicht {
         leer.setLayoutParams(ll);
     }
 
-    private void pausenKarteBauen(LinearLayout root) {
+    /** Kompakte Pausenleiste, schwebt unten über der Liste (verschiebt beim Ein-/Ausblenden nichts). */
+    private void pausenLeisteBauen() {
         Context c = a;
         LinearLayout k = Ui.spalte(c);
         k.setBackgroundResource(R.drawable.bg_pause);
-        int p = Ui.dp(c, 16);
-        k.setPadding(p, p, p, p);
+        k.setElevation(Ui.dp(c, 8));
+        int p = Ui.dp(c, 12);
+        k.setPadding(Ui.dp(c, 16), p, p, p);
+
         LinearLayout z = Ui.zeile(c);
-        ImageView uhr = new ImageView(c);
-        uhr.setImageResource(R.drawable.ic_timer);
-        uhr.setImageTintList(ColorStateList.valueOf(c.getColor(R.color.primary)));
-        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(Ui.dp(c, 22), Ui.dp(c, 22));
-        ulp.rightMargin = Ui.dp(c, 8);
-        z.addView(uhr, ulp);
-        pausenTitel = Ui.text(c, "Pause", 15, R.color.text, true);
-        z.addView(pausenTitel, Ui.gewicht(1));
-        pausenZeit = Ui.text(c, "0:00", 30, R.color.primary, true);
+        LinearLayout links = Ui.spalte(c);
+        pausenTitel = Ui.text(c, "Pause", 12.5f, R.color.text_secondary, true);
+        links.addView(pausenTitel);
+        pausenZeit = Ui.text(c, "0:00", 28, R.color.primary, true);
         pausenZeit.setFontFeatureSettings("tnum");
-        z.addView(pausenZeit);
+        pausenZeit.setIncludeFontPadding(false);
+        links.addView(pausenZeit);
+        z.addView(links, Ui.gewicht(1));
+
+        TextView minus = kleinerKnopf("−15");
+        minus.setOnClickListener(v -> {
+            Pause.aendern(a, t, -15, naechsterText());
+            speichern();
+            tick();
+        });
+        TextView plus = kleinerKnopf("+15");
+        plus.setOnClickListener(v -> {
+            Pause.aendern(a, t, 15, naechsterText());
+            speichern();
+            tick();
+        });
+        TextView weiter = kleinerKnopf("Weiter ›");
+        weiter.setOnClickListener(v -> {
+            Pause.stoppen(a, t);
+            speichern();
+            tick();
+        });
+        LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(Ui.dp(c, 58), Ui.dp(c, 42));
+        l1.rightMargin = Ui.dp(c, 6);
+        z.addView(minus, l1);
+        LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(Ui.dp(c, 58), Ui.dp(c, 42));
+        l2.rightMargin = Ui.dp(c, 6);
+        z.addView(plus, l2);
+        z.addView(weiter, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, Ui.dp(c, 42)));
         k.addView(z, Ui.breit());
 
         pausenBalken = Ui.zeile(c);
         android.graphics.drawable.GradientDrawable hg = new android.graphics.drawable.GradientDrawable();
-        hg.setCornerRadius(Ui.dp(c, 4));
+        hg.setCornerRadius(Ui.dp(c, 3));
         hg.setColor(c.getColor(R.color.card));
         pausenBalken.setBackground(hg);
         pausenBalken.setClipToOutline(true);
@@ -228,50 +254,23 @@ final class TrainingAnsicht {
         pausenFuellung.setBackgroundColor(c.getColor(R.color.primary));
         pausenBalken.addView(pausenFuellung, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1));
         pausenBalken.addView(new View(c), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0));
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(c, 8));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(c, 6));
         blp.topMargin = Ui.dp(c, 10);
-        blp.bottomMargin = Ui.dp(c, 12);
         k.addView(pausenBalken, blp);
 
-        LinearLayout knoepfe = Ui.zeile(c);
-        TextView minus = kleinerKnopf("−15 s");
-        minus.setOnClickListener(v -> {
-            Pause.aendern(a, t, -15, naechsterText());
-            speichern();
-            tick();
-        });
-        TextView plus = kleinerKnopf("+15 s");
-        plus.setOnClickListener(v -> {
-            Pause.aendern(a, t, 15, naechsterText());
-            speichern();
-            tick();
-        });
-        TextView weiter = kleinerKnopf("Überspringen");
-        weiter.setOnClickListener(v -> {
-            Pause.stoppen(a, t);
-            speichern();
-            tick();
-        });
-        LinearLayout.LayoutParams g1 = Ui.gewicht(1);
-        g1.rightMargin = Ui.dp(c, 8);
-        knoepfe.addView(minus, g1);
-        LinearLayout.LayoutParams g2 = Ui.gewicht(1);
-        g2.rightMargin = Ui.dp(c, 8);
-        knoepfe.addView(plus, g2);
-        knoepfe.addView(weiter, Ui.gewicht(1.4f));
-        k.addView(knoepfe, Ui.breit());
-
-        LinearLayout.LayoutParams lp = Ui.breit();
-        lp.bottomMargin = Ui.dp(c, 12);
-        root.addView(k, lp);
-        pauseSichtbar = true;
-        k.setVisibility(View.VISIBLE);
-        pausenKarte = k;
+        a.pauseLeiste.removeAllViews();
+        a.pauseLeiste.addView(k, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.WRAP_CONTENT));
+        a.pauseLeiste.setVisibility(View.GONE);
+        pauseSichtbar = false;
+        pausenKarte = a.pauseLeiste;
     }
 
     private TextView kleinerKnopf(String s) {
         TextView b = Ui.knopf(a, s, false, 0);
-        b.setMinHeight(Ui.dp(a, 40));
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), 0);
         b.setTextSize(13.5f);
         b.setBackgroundResource(R.drawable.bg_pause_knopf);
         b.setTextColor(a.getColor(R.color.text));
@@ -592,8 +591,7 @@ final class TrainingAnsicht {
         }
         s.fertig = true;
         hakenStil(zeile, haken, true);
-        View fokus = a.getCurrentFocus();
-        if (fokus != null) fokus.clearFocus();
+        a.eingabeBeenden();
         String rekord = Statistik.rekord(vorher, s, u.art);
         if (rekord != null) a.toastLang("🏆 Neuer Rekord! " + rekord);
         if (!bearbeiten) {
