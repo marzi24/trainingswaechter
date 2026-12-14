@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Knöpfe im Pausen-Timer: Kartenfarbe (hell = weiß, dunkel = dunkelgrau), damit die Schrift immer lesbar ist -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/ripple">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/card" />
+            <corners android:radius="26dp" />
+        </shape>
+    </item>
+</ripple>
