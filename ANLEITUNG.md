@@ -69,7 +69,8 @@ Jede Übung ist eine Karte. Pro Satz gibt es eine Zeile:
   (antippen hält an), darunter kurze Ausführungstipps.
 - **„Video auf YouTube ansehen“** öffnet die YouTube-Suche zur Übung (z. B. „Bankdrücken Langhantel
   richtige Ausführung“) – die App selbst braucht dafür kein Internet.
-- Bilder gibt es für 60 der 88 Übungen, Tipps für alle. Zeichnungen: Everkinetic, CC BY-SA 4.0
+- Bilder gibt es für 79 der 89 Übungen, Tipps für alle. Zeigt ein Bild eine ähnliche Variante
+  (z. B. Latzug im Untergriff), steht das unter dem Bild. Zeichnungen: Everkinetic, CC BY-SA 4.0
   (siehe `CREDITS.md`).
 
 ## 4. Die Reiter
