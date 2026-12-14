@@ -1,0 +1,115 @@
+{
+  "app": "trainingswaechter",
+  "typ": "plaene",
+  "version": 1,
+  "plaene": [
+    {
+      "id": "hevy2split",
+      "name": "2er Split",
+      "naechster": 0,
+      "tage": [
+        {
+          "name": "Oberkörper",
+          "uebungen": [
+            {
+              "uebung": "latzug",
+              "saetze": 3,
+              "wdh": "10",
+              "pause": 0
+            },
+            {
+              "uebung": "brustpresse",
+              "saetze": 3,
+              "wdh": "8–12",
+              "pause": 0
+            },
+            {
+              "uebung": "rudern_maschine",
+              "saetze": 4,
+              "wdh": "12–15",
+              "pause": 0
+            },
+            {
+              "uebung": "reverse_fly",
+              "saetze": 3,
+              "wdh": "10–15",
+              "pause": 0
+            },
+            {
+              "uebung": "curl_kh",
+              "saetze": 3,
+              "wdh": "8–10",
+              "pause": 0
+            },
+            {
+              "uebung": "trizeps_seil",
+              "saetze": 4,
+              "wdh": "10–14",
+              "pause": 0
+            },
+            {
+              "uebung": "seitheben",
+              "saetze": 3,
+              "wdh": "15",
+              "pause": 0
+            },
+            {
+              "uebung": "ergometer",
+              "saetze": 1,
+              "wdh": "",
+              "pause": 0
+            }
+          ]
+        },
+        {
+          "name": "Unterkörper",
+          "uebungen": [
+            {
+              "uebung": "beinpresse",
+              "saetze": 4,
+              "wdh": "10–12",
+              "pause": 0
+            },
+            {
+              "uebung": "glute_ham_raise",
+              "saetze": 4,
+              "wdh": "10–12",
+              "pause": 0
+            },
+            {
+              "uebung": "beinstrecker",
+              "saetze": 3,
+              "wdh": "15–17",
+              "pause": 0
+            },
+            {
+              "uebung": "beinbeuger_sitz",
+              "saetze": 3,
+              "wdh": "10–12",
+              "pause": 0
+            },
+            {
+              "uebung": "wadenheben_presse",
+              "saetze": 3,
+              "wdh": "20",
+              "pause": 0
+            },
+            {
+              "uebung": "crunch_maschine",
+              "saetze": 3,
+              "wdh": "15–20",
+              "pause": 0
+            },
+            {
+              "uebung": "ergometer",
+              "saetze": 1,
+              "wdh": "",
+              "pause": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "eigeneUebungen": []
+}
