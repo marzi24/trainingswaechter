@@ -91,6 +91,21 @@ Jede Übung ist eine Karte. Pro Satz gibt es eine Zeile:
 (Formel nach Epley: Gewicht × (1 + Wdh. ÷ 30)). Gut, um Sätze mit verschiedenen Wiederholungszahlen
 zu vergleichen.
 
+## 4b. Pläne exportieren und importieren
+
+- **Reiter „Pläne“ → „Pläne teilen“:**
+  - **Importieren** – eine Plan-Datei (`.json`) auswählen, z. B. aus Downloads oder Google Drive.
+    Bei einem einzelnen Plan wird er gleich zum aktiven Plan. Vorhandene Pläne bleiben unverändert.
+  - **Alle exportieren** – speichert alle Pläne in einer Datei.
+- **Einzelnen Plan exportieren:** Plan öffnen → ganz unten „Plan als Datei exportieren“.
+- Eigene Übungen im Plan werden mitgenommen und beim Import angelegt (gibt es schon eine mit gleichem
+  Namen, wird die vorhandene benutzt). Trainings und Körperwerte werden **nicht** mitgenommen –
+  dafür gibt es die Datensicherung unter „Mehr“.
+- Auch eine komplette Sicherung kann hier importiert werden – dann werden nur die Pläne daraus übernommen.
+
+**Pläne aus Hevy:** Hevy teilt Pläne nur als Link oder Bild, nicht als Datei. Schick Claude den Link
+oder einen Screenshot des Ordners – daraus entsteht eine Plan-Datei zum Importieren.
+
 ## 5. Datensicherung – wichtig!
 
 Alle Daten liegen nur auf deinem Handy. Unter **„Mehr“ → „Sichern“** speicherst du eine Datei,

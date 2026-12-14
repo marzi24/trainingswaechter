@@ -575,6 +575,91 @@ final class Daten {
         sortieren();
     }
 
+    // ------------------------------------------------------------------ Pläne als Datei
+
+    /**
+     * Pläne als Datei zum Weitergeben (z. B. an Freunde oder aufs neue Handy).
+     * Enthält die Pläne und die darin benutzten eigenen Übungen – keine Trainings.
+     */
+    String planDatei(List<Plan> liste) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("app", "trainingswaechter");
+            o.put("typ", "plaene");
+            o.put("version", 1);
+            JSONArray pl = new JSONArray();
+            JSONArray ue = new JSONArray();
+            List<String> drin = new ArrayList<>();
+            for (Plan p : liste) {
+                pl.put(planJson(p));
+                for (PlanTag t : p.tage) for (PlanUebung u : t.uebungen) {
+                    if (Katalog.finde(u.uebungId) != null || drin.contains(u.uebungId)) continue;
+                    drin.add(u.uebungId);
+                    Uebung e = uebung(u.uebungId);
+                    JSONObject j = new JSONObject();
+                    j.put("id", e.id);
+                    j.put("name", e.name);
+                    j.put("gruppe", e.gruppe);
+                    j.put("art", e.art);
+                    ue.put(j);
+                }
+            }
+            o.put("plaene", pl);
+            o.put("eigeneUebungen", ue);
+            return o.toString(2);
+        } catch (JSONException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /** Liest Pläne aus einer Plan-Datei oder einer kompletten Sicherung (ändert noch nichts). */
+    static List<Plan> plaeneLesen(String json) throws JSONException {
+        JSONObject o = new JSONObject(json);
+        if (!"trainingswaechter".equals(o.optString("app"))) throw new JSONException("keine Datei vom Trainingswächter");
+        JSONArray pl = o.optJSONArray("plaene");
+        List<Plan> l = new ArrayList<>();
+        if (pl != null) for (int i = 0; i < pl.length(); i++) l.add(planAus(pl.getJSONObject(i)));
+        if (l.isEmpty()) throw new JSONException("keine Pläne");
+        return l;
+    }
+
+    /**
+     * Übernimmt die Pläne aus der Datei. Eigene Übungen aus der Datei werden angelegt,
+     * wenn es sie noch nicht gibt (gleicher Name → vorhandene Übung wird benutzt).
+     * Gibt die neu angelegten Pläne zurück.
+     */
+    List<Plan> plaeneImportieren(String json) throws JSONException {
+        List<Plan> neu = plaeneLesen(json);
+        JSONObject o = new JSONObject(json);
+        java.util.Map<String, String> umbenennen = new java.util.HashMap<>();
+        JSONArray ue = o.optJSONArray("eigeneUebungen");
+        if (ue != null) for (int i = 0; i < ue.length(); i++) {
+            JSONObject j = ue.getJSONObject(i);
+            String id = j.optString("id"), name = j.optString("name").trim();
+            if (id.isEmpty() || name.isEmpty() || Katalog.finde(id) != null) continue;
+            Uebung gleich = null;
+            for (Uebung u : eigeneUebungen) {
+                if (u.id.equals(id) || u.name.equalsIgnoreCase(name)) gleich = u;
+            }
+            if (gleich != null) {
+                umbenennen.put(id, gleich.id);
+            } else {
+                eigeneUebungen.add(new Uebung(id, name, j.optString("gruppe", "Sonstiges"), j.optString("art", KRAFT), true));
+            }
+        }
+        for (Plan p : neu) {
+            p.id = neueId();   // nie einen vorhandenen Plan überschreiben
+            p.naechster = 0;
+            for (PlanTag t : p.tage) for (PlanUebung u : t.uebungen) {
+                String ziel = umbenennen.get(u.uebungId);
+                if (ziel != null) u.uebungId = ziel;
+            }
+            plaene.add(p);
+        }
+        speichern();
+        return neu;
+    }
+
     /** Prüft eine Sicherungsdatei und gibt die Zahl der Trainings zurück (Fehler → Exception). */
     static int pruefen(String json) throws JSONException {
         JSONObject o = new JSONObject(json);

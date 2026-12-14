@@ -64,6 +64,25 @@ final class TabPlaene {
         lp.bottomMargin = Ui.dp(c, 16);
         root.addView(neu, lp);
 
+        // Import / Export
+        LinearLayout ik = Ui.karte(root);
+        Ui.kartenTitel(ik, "Pläne teilen");
+        ik.addView(Ui.hinweis(c, "Pläne als Datei speichern (z. B. in Google Drive) und auf einem anderen Handy "
+                + "oder bei Freunden wieder importieren. Trainings werden dabei nicht mitgenommen."));
+        LinearLayout ir = Ui.zeile(c);
+        ir.setPadding(0, Ui.dp(c, 12), 0, 0);
+        TextView imp = Ui.knopf(c, "Importieren", false, 0);
+        imp.setOnClickListener(v -> a.planImportieren());
+        LinearLayout.LayoutParams ig = Ui.gewicht(1);
+        ig.rightMargin = Ui.dp(c, 8);
+        ir.addView(imp, ig);
+        TextView exp = Ui.knopf(c, "Alle exportieren", false, 0);
+        exp.setEnabled(!d.plaene.isEmpty());
+        exp.setAlpha(d.plaene.isEmpty() ? 0.5f : 1f);
+        exp.setOnClickListener(v -> a.planExportieren(null));
+        ir.addView(exp, Ui.gewicht(1));
+        ik.addView(ir, Ui.breit());
+
         // Vorlagen
         LinearLayout vk = Ui.karte(root);
         Ui.kartenTitel(vk, "Vorlagen");
@@ -137,6 +156,12 @@ final class TabPlaene {
         LinearLayout.LayoutParams lp = Ui.breit();
         lp.bottomMargin = Ui.dp(c, 8);
         root.addView(neuerTag, lp);
+
+        TextView exportieren = Ui.knopf(c, "Plan als Datei exportieren", false, 0);
+        exportieren.setOnClickListener(v -> a.planExportieren(p.id));
+        LinearLayout.LayoutParams elp = Ui.breit();
+        elp.bottomMargin = Ui.dp(c, 8);
+        root.addView(exportieren, elp);
 
         TextView loeschen = Ui.text(c, "Plan löschen", 14, R.color.danger, true);
         loeschen.setGravity(Gravity.CENTER);
