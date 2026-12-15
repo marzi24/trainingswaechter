@@ -19,11 +19,29 @@ final class Statistik {
         return kg * (1 + Math.min(wdh, 12) / 30.0);
     }
 
+    /**
+     * Bewegtes Gewicht eines Satzes (für das Trainingsvolumen).
+     * Kraft: kg × Wdh. Körpergewicht: (Körpergewicht × Anteil + Zusatzgewicht) × Wdh. –
+     * bei Klimmzügen und Dips zählt also das eigene Gewicht mit (Hilfe an der Maschine = negatives Zusatzgewicht).
+     * Aufwärmsätze zählen nie.
+     */
+    static double satzVolumen(Daten.Uebung u, Daten.Satz s, Double koerpergewicht) {
+        if (s.aufwaermen || !s.fertig || s.wdh == null) return 0;
+        if (Daten.KRAFT.equals(u.art)) return s.kg == null ? 0 : Math.max(0, s.kg) * s.wdh;
+        if (Daten.KOERPER.equals(u.art)) {
+            double basis = koerpergewicht != null && u.kgAnteil > 0 ? koerpergewicht * u.kgAnteil : 0;
+            double zusatz = s.kg == null ? 0 : s.kg;
+            return Math.max(0, basis + zusatz) * s.wdh;
+        }
+        return 0;
+    }
+
     static double volumen(Daten d, Daten.Training t) {
         double v = 0;
+        Double kw = d.koerpergewichtAm(t.tag());
         for (Daten.Eintrag e : t.eintraege) {
-            String art = d.uebung(e.uebungId).art;
-            for (Daten.Satz s : e.saetze) v += s.volumen(art);
+            Daten.Uebung u = d.uebung(e.uebungId);
+            for (Daten.Satz s : e.saetze) v += satzVolumen(u, s, kw);
         }
         return v;
     }
@@ -46,18 +64,25 @@ final class Statistik {
     /** Bestleistungen aus allen abgeschlossenen Trainings (optional ohne ein bestimmtes). */
     static Best best(Daten d, String uebungId, Daten.Training ausser) {
         Best b = new Best();
-        String art = d.uebung(uebungId).art;
+        Daten.Uebung u = d.uebung(uebungId);
+        String art = u.art;
         for (Daten.Training t : d.trainings) {
             if (t == ausser || (ausser != null && t.id.equals(ausser.id))) continue;
             boolean drin = false;
             double vol = 0;
+            Double kw = null;
+            boolean kwGeholt = false;
             for (Daten.Eintrag e : t.eintraege) {
                 if (!e.uebungId.equals(uebungId)) continue;
                 for (Daten.Satz s : e.saetze) {
                     if (!s.fertig || s.aufwaermen) continue;
                     drin = true;
                     satzEinrechnen(b, s, art);
-                    vol += s.volumen(art);
+                    if (!kwGeholt) {
+                        kw = d.koerpergewichtAm(t.tag());
+                        kwGeholt = true;
+                    }
+                    vol += satzVolumen(u, s, kw);
                 }
             }
             if (drin) {
@@ -214,11 +239,12 @@ final class Statistik {
     /** Verlauf einer Messgröße, ältester Punkt zuerst (ein Punkt pro Training). */
     static List<Punkt> verlauf(Daten d, String uebungId, int mess) {
         List<Punkt> l = new ArrayList<>();
-        String art = d.uebung(uebungId).art;
+        Daten.Uebung u = d.uebung(uebungId);
         for (int i = d.trainings.size() - 1; i >= 0; i--) {
             Daten.Training t = d.trainings.get(i);
             double wert = 0;
             boolean drin = false;
+            Double kw = mess == M_VOLUMEN ? d.koerpergewichtAm(t.tag()) : null;
             for (Daten.Eintrag e : t.eintraege) {
                 if (!e.uebungId.equals(uebungId)) continue;
                 for (Daten.Satz s : e.saetze) {
@@ -229,7 +255,7 @@ final class Statistik {
                     switch (mess) {
                         case M_MAX_KG: if (wdh > 0 || s.sek != null) wert = Math.max(wert, kg); break;
                         case M_EINER_MAX: wert = Math.max(wert, einerMax(kg, wdh)); break;
-                        case M_VOLUMEN: wert += s.volumen(art); break;
+                        case M_VOLUMEN: wert += satzVolumen(u, s, kw); break;
                         case M_MAX_WDH: wert = Math.max(wert, wdh); break;
                         case M_MAX_SEK: wert = Math.max(wert, s.sek == null ? 0 : s.sek); break;
                         case M_KM: wert += s.km == null ? 0 : s.km; break;

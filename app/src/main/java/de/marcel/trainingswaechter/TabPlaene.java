@@ -189,7 +189,7 @@ final class TabPlaene {
         LinearLayout links = Ui.spalte(c);
         links.addView(Ui.text(c, tag.name.isEmpty() ? "Tag " + (ti + 1) : tag.name, 17, R.color.text, true));
         int saetze = 0;
-        for (Daten.PlanUebung u : tag.uebungen) saetze += u.saetze;
+        for (Daten.PlanUebung u : tag.uebungen) saetze += u.saetze;   // ohne Aufwärmsätze
         String info = Fmt.anzahl(tag.uebungen.size(), "Übung", "Übungen") + " · " + Fmt.anzahl(saetze, "Satz", "Sätze");
         if (ti == p.naechster && p == d.aktiverPlan()) info += " · als Nächstes";
         links.addView(Ui.text(c, info, 12.5f, R.color.text_secondary, false));
@@ -244,6 +244,8 @@ final class TabPlaene {
             Daten.Uebung u = d.uebung(pu.uebungId);
             String wert = Daten.CARDIO.equals(u.art) ? pu.wdh : pu.saetze + " × " + pu.wdh;
             String unter = u.gruppe + " · Pause " + Fmt.pause(pu.pause > 0 ? pu.pause : a.standardPause());
+            if (pu.aufwaermen > 0) unter += " · " + Fmt.anzahl(pu.aufwaermen, "Aufwärmsatz", "Aufwärmsätze");
+            if (pu.griff != null && !pu.griff.isEmpty()) unter += " · " + pu.griff;
             android.view.View bild = Ausfuehrung.vorschau(c, u.id, 40);
             if (bild == null) {   // Platzhalter, damit die Namen untereinander stehen
                 bild = new android.view.View(c);
@@ -286,6 +288,8 @@ final class TabPlaene {
         Daten.Uebung u = d.uebung(pu.uebungId);
         final int[] pausen = {0, 30, 45, 60, 90, 120, 150, 180, 240, 300};
         final int[] pause = {pu.pause};
+        final String[] griff = {pu.griff == null ? "" : pu.griff};
+        final String[] uebungId = {pu.uebungId};
 
         LinearLayout box = Ui.spalte(c);
         int p = Ui.dp(c, 20);
@@ -294,6 +298,12 @@ final class TabPlaene {
         EditText saetze = Ui.zahlenFeld(c, "3");
         saetze.setText(String.valueOf(pu.saetze));
         box.addView(saetze, Ui.breit());
+        EditText aufwaermen = Ui.zahlenFeld(c, "0");
+        if (!Daten.CARDIO.equals(u.art)) {
+            box.addView(Ui.label(c, "Aufwärmsätze davor (zählen nicht in die Statistik)"));
+            aufwaermen.setText(String.valueOf(pu.aufwaermen));
+            box.addView(aufwaermen, Ui.breit());
+        }
         box.addView(Ui.label(c, Daten.CARDIO.equals(u.art) ? "Ziel (z. B. „20 min“ oder „5 km“)"
                 : Daten.HALTEN.equals(u.art) ? "Ziel (z. B. „45 s“)" : "Wiederholungen (z. B. „8–12“ oder „10“)"));
         EditText wdh = Ui.feld(c, "8–12");
@@ -311,6 +321,54 @@ final class TabPlaene {
             }).show();
         });
         box.addView(pauseKnopf, Ui.breit());
+
+        // Gerät/Variante (z. B. Rudern: Langhantel, Kabel, Maschine …)
+        java.util.List<Katalog.Variante> familie = Katalog.familie(pu.uebungId);
+        if (familie != null) {
+            box.addView(Ui.label(c, "Variante"));
+            TextView varKnopf = Ui.knopf(c, Katalog.varianteName(pu.uebungId) + "  ▾", false, 0);
+            varKnopf.setOnClickListener(v -> {
+                String[] namen = new String[familie.size()];
+                int gewaehlt = 0;
+                for (int i = 0; i < familie.size(); i++) {
+                    namen[i] = familie.get(i).name;
+                    if (familie.get(i).id.equals(uebungId[0])) gewaehlt = i;
+                }
+                new AlertDialog.Builder(c).setTitle(Katalog.familienName(pu.uebungId))
+                        .setSingleChoiceItems(namen, gewaehlt, (dlg, w) -> {
+                            uebungId[0] = familie.get(w).id;
+                            varKnopf.setText(namen[w] + "  ▾");
+                            dlg.dismiss();
+                        }).show();
+            });
+            box.addView(varKnopf, Ui.breit());
+        }
+
+        // Griff für alle Sätze (im Training pro Satz änderbar)
+        if (!Daten.CARDIO.equals(u.art)) {
+            box.addView(Ui.label(c, "Griff (im Training pro Satz änderbar)"));
+            TextView griffKnopf = Ui.knopf(c, griff[0].isEmpty() ? "Kein fester Griff  ▾" : griff[0] + "  ▾", false, 0);
+            griffKnopf.setOnClickListener(v -> {
+                java.util.List<String> l = new java.util.ArrayList<>();
+                l.add("Kein fester Griff");
+                java.util.Collections.addAll(l, Katalog.GRIFFE);
+                if (!griff[0].isEmpty() && !l.contains(griff[0])) l.add(griff[0]);
+                l.add("Eigener Griff …");
+                new AlertDialog.Builder(c).setTitle("Griff").setItems(l.toArray(new String[0]), (dlg, w) -> {
+                    String g = l.get(w);
+                    if (w == l.size() - 1) {
+                        textFragen(a, "Eigener Griff", griff[0], n -> {
+                            griff[0] = n;
+                            griffKnopf.setText(n + "  ▾");
+                        });
+                        return;
+                    }
+                    griff[0] = w == 0 ? "" : g;
+                    griffKnopf.setText((w == 0 ? "Kein fester Griff" : g) + "  ▾");
+                }).show();
+            });
+            box.addView(griffKnopf, Ui.breit());
+        }
 
         String[] knoepfe = {"So geht's", "Nach oben", "Nach unten", "Tauschen", "Entfernen"};
         LinearLayout reihe = Ui.zeile(c);
@@ -360,15 +418,21 @@ final class TabPlaene {
         hs.addView(reihe);
         box.addView(hs, Ui.breit());
 
+        android.widget.ScrollView rahmen = new android.widget.ScrollView(c);
+        rahmen.addView(box);
         dlgRef[0] = new AlertDialog.Builder(c)
                 .setTitle(u.name)
-                .setView(box)
+                .setView(rahmen)
                 .setPositiveButton("Speichern", (dlg, w) -> {
                     Integer s = Fmt.ganz(saetze.getText().toString());
                     if (s != null && s > 0 && s <= 20) pu.saetze = s;
                     String z = wdh.getText().toString().trim();
                     if (!z.isEmpty()) pu.wdh = z.replace("-", "–");
                     pu.pause = pause[0];
+                    Integer au = Fmt.ganz(aufwaermen.getText().toString());
+                    if (au != null && au >= 0 && au <= 10) pu.aufwaermen = au;
+                    pu.griff = griff[0];
+                    pu.uebungId = uebungId[0];
                     d.speichern();
                     a.neuZeichnen();
                 })

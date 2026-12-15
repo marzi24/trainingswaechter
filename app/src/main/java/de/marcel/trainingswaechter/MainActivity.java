@@ -69,6 +69,7 @@ public class MainActivity extends Activity {
     private static final int REQ_BENACHRICHTIGUNG = 4;
     private static final int REQ_PLAN_EXPORT = 5;
     private static final int REQ_PLAN_IMPORT = 6;
+    private static final int REQ_TRAINING_IMPORT = 7;
     /** Welcher Plan exportiert wird ("" = alle) */
     private String planExportId = "";
     private static final String STATE_TAB = "tab";
@@ -401,7 +402,7 @@ public class MainActivity extends Activity {
             e.uebungId = pu.uebungId;
             e.pause = pu.pause;
             e.ziel = pu.wdh;
-            for (int i = 0; i < Math.max(1, pu.saetze); i++) e.saetze.add(new Daten.Satz());
+            TrainingAnsicht.saetzeAnlegen(daten, e, Math.max(1, pu.saetze), pu.aufwaermen, pu.griff);
             t.eintraege.add(e);
         }
         trainingStarten(t);
@@ -422,8 +423,8 @@ public class MainActivity extends Activity {
             e.uebungId = alt.uebungId;
             e.pause = alt.pause;
             e.ziel = alt.ziel;
-            int n = Math.max(1, alt.saetze.size());
-            for (int i = 0; i < n; i++) e.saetze.add(new Daten.Satz());
+            int n = Math.max(1, alt.saetze.size() - alt.aufwaermSaetze());
+            TrainingAnsicht.saetzeAnlegen(daten, e, n, alt.aufwaermSaetze(), null);
             t.eintraege.add(e);
         }
         trainingStarten(t);
@@ -601,6 +602,18 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Frühere Trainings aus einer CSV-Datei übernehmen (Hevy, Strong oder eigene Tabelle). */
+    void trainingsImportieren() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        try {
+            startActivityForResult(i, REQ_TRAINING_IMPORT);
+        } catch (Exception e) {
+            toast("Kein Dateimanager gefunden.");
+        }
+    }
+
     /** Einen Plan (oder mit id = null alle Pläne) als Datei speichern – z. B. in Google Drive oder Downloads. */
     void planExportieren(String id) {
         Daten.Plan p = id == null ? null : daten.plan(id);
@@ -715,6 +728,17 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 toast("Plan konnte nicht gespeichert werden.");
             }
+            return;
+        }
+        if (requestCode == REQ_TRAINING_IMPORT) {
+            final String text;
+            try {
+                text = dateiLesen(uri);
+            } catch (Exception e) {
+                toast("Datei konnte nicht gelesen werden.");
+                return;
+            }
+            Import.start(this, text);
             return;
         }
         if (requestCode == REQ_PLAN_IMPORT) {
