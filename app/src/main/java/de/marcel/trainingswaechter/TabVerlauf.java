@@ -218,7 +218,7 @@ final class TabVerlauf {
                 TextView nt = Ui.text(c, s.aufwaermen ? "A" : String.valueOf(nr), 13.5f,
                         s.aufwaermen ? R.color.warn : R.color.text_secondary, true);
                 sz.addView(nt, new LinearLayout.LayoutParams(Ui.dp(c, 28), -2));
-                TextView st = Ui.text(c, s.text(u.art), 15, R.color.text, false);
+                TextView st = Ui.text(c, s.text(u.art) + (s.griff != null ? "  · " + s.griff : ""), 15, R.color.text, false);
                 st.setFontFeatureSettings("tnum");
                 sz.addView(st, Ui.gewicht(1));
                 if (Daten.KRAFT.equals(u.art) && s.kg != null && s.wdh != null && s.wdh > 1 && !s.aufwaermen) {

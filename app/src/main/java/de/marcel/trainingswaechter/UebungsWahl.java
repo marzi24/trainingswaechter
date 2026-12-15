@@ -169,6 +169,14 @@ final class UebungsWahl {
         box.addView(Ui.label(c, "Was wird eingetragen?"));
         TextView artKnopf = Ui.knopf(c, Katalog.artName(art[0]), false, 0);
         box.addView(artKnopf, Ui.breit());
+        // Bei Körpergewichts-Übungen: zählt das eigene Gewicht zum bewegten Gewicht?
+        LinearLayout kgBox = Ui.spalte(c);
+        kgBox.setPadding(0, Ui.dp(c, 12), 0, 0);
+        android.widget.Switch kgSchalter = Ui.schalterZeile(kgBox, "Körpergewicht mitzählen",
+                "Wie bei Klimmzügen und Dips: Dein Körpergewicht (+ Zusatzgewicht) zählt zum bewegten Gewicht.",
+                u != null && u.kgAnteil > 0);
+        kgBox.setVisibility(Daten.KOERPER.equals(art[0]) ? android.view.View.VISIBLE : android.view.View.GONE);
+        box.addView(kgBox, Ui.breit());
         if (u != null && a.daten.wirdBenutzt(u.id)) {
             TextView h = Ui.hinweis(c, "Hinweis: Die Übung wird schon benutzt. Eine andere Art passt evtl. nicht zu den alten Sätzen.");
             h.setPadding(0, Ui.dp(c, 8), 0, 0);
@@ -190,6 +198,7 @@ final class UebungsWahl {
                     .setItems(namen, (d, w) -> {
                         art[0] = arten[w];
                         artKnopf.setText(namen[w]);
+                        kgBox.setVisibility(Daten.KOERPER.equals(art[0]) ? android.view.View.VISIBLE : android.view.View.GONE);
                     })
                     .show();
         });
@@ -212,6 +221,7 @@ final class UebungsWahl {
                         ziel.gruppe = gruppe[0];
                         ziel.art = art[0];
                     }
+                    ziel.kgAnteil = Daten.KOERPER.equals(art[0]) && kgSchalter.isChecked() ? 1 : 0;
                     a.daten.speichern();
                     if (fertig != null) fertig.gewaehlt(ziel);
                     else a.neuZeichnen();

@@ -28,7 +28,7 @@ Jede Übung ist eine Karte. Pro Satz gibt es eine Zeile:
 
 | Spalte | Bedeutung |
 |---|---|
-| **Satz** | Nummer. Antippen → als Aufwärmsatz markieren („A“) oder Satz löschen |
+| **Satz** | Nummer. Antippen → als Aufwärmsatz markieren („A“), Griff wählen oder Satz löschen |
 | **Vorher** | Was du beim letzten Mal in diesem Satz geschafft hast |
 | **kg / Wdh.** | Deine Werte. Graue Zahlen sind Vorschläge vom letzten Mal |
 | **✓** | Satz erledigt |
@@ -36,6 +36,21 @@ Jede Übung ist eine Karte. Pro Satz gibt es eine Zeile:
 - **Schnell eintragen:** Hast du das Gleiche wie letztes Mal geschafft, einfach direkt **✓** tippen –
   die grauen Vorschläge werden übernommen. Auf der Tastatur springt „Weiter“ ins nächste Feld,
   „Fertig“ hakt den Satz ab.
+- **Gewicht wandert mit:** Das Gewicht, das du im ersten Satz einträgst, steht automatisch auch in den
+  folgenden Sätzen – du kannst es dort jederzeit ändern. Was du von Hand in einen Satz tippst, wird nie
+  überschrieben.
+- **Wiederholungen passen sich an:** Sind 8 geplant und du schaffst im ersten Satz nur 7, stehen in den
+  nächsten Sätzen gleich 7 (nur nach unten – mehr als geplant wird nicht hochgesetzt).
+- **Aufwärmsätze:** **+ Aufwärmsatz** über den Sätzen fügt einen Aufwärmsatz („A“, orange) vor den
+  Arbeitssätzen ein. Er startet die Pause (höchstens 60 s), zählt aber nicht in Rekorde, Volumen und
+  Satzzahl. Vorschlag: was du letztes Mal zum Aufwärmen gemacht hast, sonst etwa das halbe Arbeitsgewicht.
+  Im Plan kannst du pro Übung festlegen, wie viele Aufwärmsätze automatisch dazukommen.
+- **Griff pro Satz:** Bei Klimmzügen, Latzug, Rudern, Curls & Co. steht unter jedem Satz „Griff wählen ▾“
+  (Obergriff, Untergriff, Neutralgriff, breit/eng, Kreuzgriff oder ein eigener). Der gewählte Griff wird
+  in die folgenden Sätze übernommen. Bei anderen Übungen geht es über die Satznummer → „Griff wählen“.
+- **Variante/Gerät:** Gibt es eine Übung mit verschiedenen Geräten (z. B. Rudern: Langhantel, Kurzhantel,
+  Kabel, Maschine, T-Bar), steht unter dem Namen „Variante: … ▾“ – antippen und wechseln, die Sätze
+  bleiben. So entsteht z. B. *Rudern – Langhantel – Untergriff*.
 - **Pausen-Timer:** Nach jedem ✓ startet die Pause (oben, mit −15 s / +15 s / Überspringen).
   Ist sie vorbei, vibriert das Handy und eine Benachrichtigung kommt – auch bei gesperrtem Bildschirm.
   Die Länge stellst du pro Übung ein (⋯ → „Pause ändern“, oder im Plan), sonst gilt die Standard-Pause
@@ -58,9 +73,15 @@ Jede Übung ist eine Karte. Pro Satz gibt es eine Zeile:
 | Art | Was du einträgst | Beispiele |
 |---|---|---|
 | Kraft | kg × Wiederholungen | Bankdrücken, Latzug, Beinpresse |
-| Körpergewicht | Wiederholungen (+ optional Zusatzgewicht) | Klimmzüge, Dips, Liegestütz |
+| Körpergewicht | Wiederholungen (+ optional Zusatzgewicht, negativ = Unterstützung) | Klimmzüge, Dips, Liegestütz |
 | Halten | Sekunden (+ optional Zusatzgewicht) | Plank, Seitstütz |
 | Cardio | Minuten und Kilometer | Laufband, Ergometer, Rudergerät |
+
+**Bewegtes Gewicht bei Körpergewichts-Übungen:** Bei Klimmzügen und Dips zählt dein Körpergewicht
+(+ Zusatzgewicht) voll mit, bei Liegestütz etwa 65 %. Die App nimmt dafür das Körpergewicht, das du
+unter „Fortschritt → Körper“ eingetragen hast (den letzten Wert vor dem Training). Ohne eingetragenes
+Gewicht zählt wie bisher nur das Zusatzgewicht. Bei eigenen Körpergewichts-Übungen kannst du das
+mit dem Schalter „Körpergewicht mitzählen“ einstellen.
 
 ### Bilder & Videos zur Ausführung
 
@@ -106,6 +127,25 @@ zu vergleichen.
 
 **Pläne aus Hevy:** Hevy teilt Pläne nur als Link oder Bild, nicht als Datei. Schick Claude den Link
 oder einen Screenshot des Ordners – daraus entsteht eine Plan-Datei zum Importieren.
+
+## 4c. Frühere Trainings importieren (Hevy, Strong, CSV)
+
+Unter **„Mehr“ → „Frühere Trainings importieren“** holst du deine alten Trainings in die App:
+
+1. In **Hevy**: Profil → Einstellungen → *Daten exportieren & importieren* → *Trainings exportieren*.
+   Die CSV-Datei z. B. in Downloads oder Google Drive speichern. (Strong: Einstellungen → *Export*.)
+2. Im Trainingswächter **„CSV-Datei auswählen“** und die Datei antippen.
+3. Bekannte Übungen (Bankdrücken, Pull Up, Lat Pulldown …) ordnet die App selbst zu. Übungen, die sie
+   nicht kennt, zeigt sie in einer Liste: antippen und einer Übung zuordnen – oder als eigene Übung anlegen
+   lassen. Die Zuordnung merkt sich die App für den nächsten Import.
+4. Zusammenfassung prüfen → **Importieren**.
+
+- Aufwärmsätze aus Hevy/Strong werden als Aufwärmsätze übernommen, Notizen ebenfalls.
+- Trainings, die es zur selben Zeit (± 2 Min.) schon gibt, werden übersprungen – du kannst also später
+  einfach einen neueren Export noch einmal importieren.
+- Klimmzüge mit Unterstützung („Assisted“) werden mit negativem Zusatzgewicht übernommen.
+- Auch eine eigene Tabelle geht: CSV mit Spalten wie *Datum*, *Training*, *Übung*, *Gewicht*, *Wdh.*
+  (Komma oder Semikolon getrennt, eine Zeile pro Satz).
 
 ## 5. Datensicherung – wichtig!
 
@@ -162,8 +202,9 @@ Baust du auf einem anderen Zweig als `main`, entsteht nur ein Testbau ohne Unter
 | `TrainingAnsicht.java` | Das laufende Training (und Bearbeiten früherer Trainings) |
 | `TabStart`, `TabPlaene`, `TabVerlauf`, `TabFortschritt`, `TabMehr` | Die Reiter |
 | `UebungsWahl.java` | Übung auswählen, eigene Übung anlegen |
+| `Import.java` | Frühere Trainings aus CSV übernehmen (Hevy, Strong, eigene Tabelle) |
 | `Daten.java` | Datenmodell, Speichern und Laden (JSON im privaten App-Speicher) |
-| `Katalog.java` | Die fertige Übungsliste |
+| `Katalog.java` | Die fertige Übungsliste, Varianten-Familien, Griffe |
 | `Vorlagen.java` | Die Plan-Vorlagen |
 | `Statistik.java` | Volumen, 1RM, Rekorde, Verläufe |
 | `Pause.java`, `PauseReceiver.java` | Pausen-Timer, Wecker, Benachrichtigungen |

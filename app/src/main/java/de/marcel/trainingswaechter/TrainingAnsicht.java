@@ -22,7 +22,12 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * Das laufende Training (oder ein früheres Training im Bearbeiten-Modus):
@@ -46,6 +51,20 @@ final class TrainingAnsicht {
     private LinearLayout pausenBalken;
     private View pausenFuellung;
     private boolean pauseSichtbar = false;
+
+    /** Eingabefelder jedes Satzes (zum Übernehmen von Werten in die folgenden Sätze) */
+    private static final class SatzFelder {
+        EditText f1, f2;
+    }
+
+    private final Map<Daten.Satz, SatzFelder> felder = new IdentityHashMap<>();
+    /** true, solange das Programm selbst Felder füllt (dann nichts weitergeben) */
+    private boolean intern = false;
+    /** true, solange beim Abhaken leere Felder mit dem Vorschlag gefüllt werden */
+    private boolean vomProgramm = false;
+    /** Sätze, deren Werte von Hand eingetippt wurden – die werden nie automatisch überschrieben */
+    private static final Set<Daten.Satz> VON_HAND_1 = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<Daten.Satz> VON_HAND_2 = Collections.newSetFromMap(new WeakHashMap<>());
 
     TrainingAnsicht(MainActivity a, Daten.Training t, boolean bearbeiten) {
         this.a = a;
@@ -120,8 +139,12 @@ final class TrainingAnsicht {
             e.uebungId = u.id;
             Daten.Eintrag letztes = Statistik.letztes(d, u.id, t);
             int n = letztes == null ? 3 : Math.max(1, letztes.fertigeSaetze());
-            if (Daten.CARDIO.equals(u.art)) n = 1;
-            for (int k = 0; k < n; k++) e.saetze.add(new Daten.Satz());
+            int auf = letztes == null ? 0 : letztes.aufwaermSaetze();
+            if (Daten.CARDIO.equals(u.art)) {
+                n = 1;
+                auf = 0;
+            }
+            saetzeAnlegen(d, e, n, auf, null);
             if (letztes != null) e.pause = letztes.pause;
             t.eintraege.add(e);
             speichern();
@@ -343,9 +366,19 @@ final class TrainingAnsicht {
         titel.addView(n);
         List<String> info = new ArrayList<>();
         info.add(u.gruppe);
-        if (!e.ziel.isEmpty()) info.add("Ziel " + e.saetze.size() + " × " + e.ziel);
+        if (!e.ziel.isEmpty()) info.add("Ziel " + (e.saetze.size() - e.aufwaermSaetze()) + " × " + e.ziel);
         info.add("Pause " + Fmt.pause(e.pause > 0 ? e.pause : a.standardPause()));
         titel.addView(Ui.text(c, String.join(" · ", info), 12.5f, R.color.text_secondary, false));
+        final List<Katalog.Variante> familie = Katalog.familie(u.id);
+        if (familie != null) {
+            String vn = Katalog.varianteName(u.id);
+            TextView chip = Ui.chip(c, "Variante: " + vn + "  ▾", R.drawable.bg_chip_neutral, R.color.text);
+            chip.setTextSize(12.5f);
+            chip.setOnClickListener(v -> varianteWaehlen(v, e, familie));
+            LinearLayout.LayoutParams clp = Ui.klein();
+            clp.topMargin = Ui.dp(c, 6);
+            titel.addView(chip, clp);
+        }
         z.addView(titel, Ui.gewicht(1));
         ImageView menue = Ui.symbolKnopf(c, R.drawable.ic_mehr, R.color.text_secondary, 0);
         menue.setOnClickListener(v -> eintragMenue(index));
@@ -367,6 +400,29 @@ final class TrainingAnsicht {
             k.addView(no);
         }
 
+        // Aufwärmsatz oben einfügen (zählt nicht in Rekorde und Volumen, startet aber die Pause)
+        if (!Daten.CARDIO.equals(u.art)) {
+            TextView auf = Ui.text(c, "+ Aufwärmsatz", 14, R.color.warn, true);
+            auf.setGravity(Gravity.CENTER);
+            auf.setBackgroundResource(R.drawable.bg_row);
+            auf.setPadding(0, Ui.dp(c, 10), 0, Ui.dp(c, 2));
+            auf.setOnClickListener(v -> {
+                int pos = 0;
+                while (pos < e.saetze.size() && e.saetze.get(pos).aufwaermen) pos++;
+                Daten.Satz neu = new Daten.Satz();
+                neu.aufwaermen = true;
+                if (pos < e.saetze.size()) neu.griff = e.saetze.get(pos).griff;
+                else if (pos > 0) neu.griff = e.saetze.get(pos - 1).griff;
+                e.saetze.add(pos, neu);
+                speichern();
+                a.neuZeichnen();
+            });
+            k.addView(auf, Ui.breit());
+        }
+        boolean griffZeigen = Katalog.griffUebung(u.id);
+        for (Daten.Satz x : e.saetze) if (x.griff != null) griffZeigen = true;
+        if (letztes != null) for (Daten.Satz x : letztes.saetze) if (x.griff != null) griffZeigen = true;
+
         // Spaltenköpfe
         String[] spalten = spalten(u.art);
         LinearLayout kopf = Ui.zeile(c);
@@ -382,7 +438,7 @@ final class TrainingAnsicht {
         for (int i = 0; i < e.saetze.size(); i++) {
             Daten.Satz s = e.saetze.get(i);
             if (!s.aufwaermen) nummer++;
-            satzZeile(k, e, u, i, s.aufwaermen ? "A" : String.valueOf(nummer), letztes);
+            satzZeile(k, e, u, i, s.aufwaermen ? "A" : String.valueOf(nummer), letztes, griffZeigen);
         }
 
         TextView plus = Ui.text(c, "+ Satz", 14, R.color.primary, true);
@@ -399,6 +455,7 @@ final class TrainingAnsicht {
                 neu.sek = vor.sek;
                 neu.km = vor.km;
                 neu.min = vor.min;
+                neu.griff = vor.griff;
             }
             e.saetze.add(neu);
             speichern();
@@ -430,39 +487,54 @@ final class TrainingAnsicht {
 
     /** Eine Zeile pro Satz: Nummer · Vorher · Feld 1 · Feld 2 · Haken */
     private void satzZeile(LinearLayout karte, final Daten.Eintrag e, final Daten.Uebung u, final int i,
-                           String nummer, Daten.Eintrag letztes) {
+                           String nummer, Daten.Eintrag letztes, boolean griffZeigen) {
         Context c = a;
         final Daten.Satz s = e.saetze.get(i);
-        final LinearLayout z = Ui.zeile(c);
+        // Rahmen um die Zeile (und die Griff-Auswahl darunter) – wird beim Abhaken grün
+        final LinearLayout z = Ui.spalte(c);
         z.setPadding(0, Ui.dp(c, 3), 0, Ui.dp(c, 3));
+        final LinearLayout zeile = Ui.zeile(c);
+        z.addView(zeile, Ui.breit());
 
         TextView nr = Ui.text(c, nummer, 14, s.aufwaermen ? R.color.warn : R.color.text, true);
         nr.setGravity(Gravity.CENTER);
         nr.setBackgroundResource(R.drawable.bg_row);
         nr.setPadding(0, Ui.dp(c, 8), 0, Ui.dp(c, 8));
-        nr.setOnClickListener(v -> satzMenue(e, i));
-        z.addView(nr, new LinearLayout.LayoutParams(Ui.dp(c, 40), LinearLayout.LayoutParams.WRAP_CONTENT));
+        nr.setOnClickListener(v -> satzMenue(v, e, i));
+        zeile.addView(nr, new LinearLayout.LayoutParams(Ui.dp(c, 40), LinearLayout.LayoutParams.WRAP_CONTENT));
 
         final Daten.Satz vorschlag = vorschlag(e, u, i, letztes);
-        Daten.Satz vorher = vorherSatz(letztes, i, s.aufwaermen);
+        Daten.Satz vorher = vorherSatz(e, letztes, i);
         TextView vt = Ui.text(c, vorher == null ? "–" : vorher.text(u.art), 12.5f, R.color.text_secondary, false);
         vt.setSingleLine(true);
         vt.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        z.addView(vt, Ui.gewicht(1.25f));
+        zeile.addView(vt, Ui.gewicht(1.25f));
 
         final EditText f1 = satzFeld(true);
         final EditText f2 = satzFeld(false);
         werteInFelder(s, u.art, f1, f2, vorschlag);
+        SatzFelder sf = new SatzFelder();
+        sf.f1 = f1;
+        sf.f2 = f2;
+        felder.put(s, sf);
         f1.addTextChangedListener(new Beobachter(txt -> {
+            Double alt = wert(s, u.art, true);
             feldUebernehmen(s, u.art, true, txt);
             speichernGleich();
+            if (intern) return;
+            if (!vomProgramm) VON_HAND_1.add(s);
+            weitergeben(e, u, s, true, alt);
         }));
         f2.addTextChangedListener(new Beobachter(txt -> {
+            Double alt = wert(s, u.art, false);
             feldUebernehmen(s, u.art, false, txt);
             speichernGleich();
+            if (intern) return;
+            if (!vomProgramm) VON_HAND_2.add(s);
+            weitergeben(e, u, s, false, alt);
         }));
-        z.addView(f1, feldParams());
-        z.addView(f2, feldParams());
+        zeile.addView(f1, feldParams());
+        zeile.addView(f2, feldParams());
 
         final TextView haken = new TextView(c);
         haken.setGravity(Gravity.CENTER);
@@ -471,7 +543,17 @@ final class TrainingAnsicht {
         haken.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(Ui.dp(c, 38), Ui.dp(c, 38));
         hlp.leftMargin = Ui.dp(c, 6);
-        z.addView(haken, hlp);
+        zeile.addView(haken, hlp);
+        if (griffZeigen) {
+            TextView g = Ui.text(c, s.griff == null ? "Griff wählen ▾" : s.griff + "  ▾", 12.5f,
+                    s.griff == null ? R.color.text_secondary : R.color.primary, true);
+            g.setBackgroundResource(R.drawable.bg_row);
+            g.setPadding(Ui.dp(c, 6), Ui.dp(c, 2), Ui.dp(c, 10), Ui.dp(c, 4));
+            g.setOnClickListener(v -> griffWaehlen(v, e, i));
+            LinearLayout.LayoutParams glp = Ui.klein();
+            glp.leftMargin = Ui.dp(c, 40);
+            z.addView(g, glp);
+        }
         hakenStil(z, haken, s.fertig);
         haken.setOnClickListener(v -> abhaken(e, u, s, f1, f2, vorschlag, z, haken));
         // „Fertig“ auf der Tastatur im zweiten Feld = abhaken
@@ -570,11 +652,16 @@ final class TrainingAnsicht {
             return;
         }
         // Leere Felder mit dem Vorschlag füllen
-        if (f1.getText().length() == 0 && f1.getHint() != null && Fmt.zahl(f1.getHint().toString()) != null) {
-            f1.setText(f1.getHint());
-        }
-        if (f2.getText().length() == 0 && f2.getHint() != null && Fmt.zahl(f2.getHint().toString()) != null) {
-            f2.setText(f2.getHint());
+        vomProgramm = true;
+        try {
+            if (f1.getText().length() == 0 && f1.getHint() != null && Fmt.zahl(f1.getHint().toString()) != null) {
+                f1.setText(f1.getHint());
+            }
+            if (f2.getText().length() == 0 && f2.getHint() != null && Fmt.zahl(f2.getHint().toString()) != null) {
+                f2.setText(f2.getHint());
+            }
+        } finally {
+            vomProgramm = false;
         }
         if (!s.hatWerte(u.art)) {
             a.toast(Daten.KRAFT.equals(u.art) ? "Bitte Gewicht und Wiederholungen eintragen."
@@ -591,6 +678,7 @@ final class TrainingAnsicht {
         }
         s.fertig = true;
         hakenStil(zeile, haken, true);
+        wiederholungenAnpassen(e, u, s);
         a.eingabeBeenden();
         String rekord = Statistik.rekord(vorher, s, u.art);
         if (rekord != null) a.toastLang("🏆 Neuer Rekord! " + rekord);
@@ -607,35 +695,61 @@ final class TrainingAnsicht {
         for (Daten.Eintrag e : t.eintraege) {
             for (int i = 0; i < e.saetze.size(); i++) {
                 if (!e.saetze.get(i).fertig) {
-                    return d.uebung(e.uebungId).name + ", Satz " + (i + 1);
+                    return d.uebung(e.uebungId).name + (e.saetze.get(i).aufwaermen ? ", Aufwärmsatz"
+                            : ", Satz " + (nummerGleicherArt(e, i) + 1));
                 }
             }
         }
         return "";
     }
 
-    /** Vergleichssatz vom letzten Mal (gleiche Nummer, ohne Aufwärmsätze) */
-    private static Daten.Satz vorherSatz(Daten.Eintrag letztes, int index, boolean aufwaermen) {
-        if (letztes == null || aufwaermen) return null;
+    /** Fertige Sätze vom letzten Mal, nur Aufwärm- oder nur Arbeitssätze */
+    private static List<Daten.Satz> gleicheArt(Daten.Eintrag letztes, boolean aufwaermen) {
         List<Daten.Satz> l = new ArrayList<>();
-        for (Daten.Satz s : letztes.saetze) if (s.fertig && !s.aufwaermen) l.add(s);
-        if (l.isEmpty()) return null;
-        return index < l.size() ? l.get(index) : null;
+        if (letztes != null) for (Daten.Satz x : letztes.saetze) if (x.fertig && x.aufwaermen == aufwaermen) l.add(x);
+        return l;
+    }
+
+    /** Nummer des Satzes unter den Sätzen gleicher Art (Aufwärm- bzw. Arbeitssätze), ab 0 */
+    private static int nummerGleicherArt(Daten.Eintrag e, int i) {
+        boolean auf = e.saetze.get(i).aufwaermen;
+        int nr = 0;
+        for (int k = 0; k < i; k++) if (e.saetze.get(k).aufwaermen == auf) nr++;
+        return nr;
+    }
+
+    /** Vergleichssatz vom letzten Mal (gleiche Nummer, Aufwärmsätze mit Aufwärmsätzen) */
+    private static Daten.Satz vorherSatz(Daten.Eintrag e, Daten.Eintrag letztes, int i) {
+        List<Daten.Satz> l = gleicheArt(letztes, e.saetze.get(i).aufwaermen);
+        int nr = nummerGleicherArt(e, i);
+        return nr < l.size() ? l.get(nr) : null;
     }
 
     /** Vorschlag für einen Satz: vom letzten Mal, sonst vom vorigen Satz, sonst aus dem Ziel. */
     private Daten.Satz vorschlag(Daten.Eintrag e, Daten.Uebung u, int i, Daten.Eintrag letztes) {
         Daten.Satz s = e.saetze.get(i);
-        if (letztes != null && !s.aufwaermen) {
-            List<Daten.Satz> l = new ArrayList<>();
-            for (Daten.Satz x : letztes.saetze) if (x.fertig && !x.aufwaermen) l.add(x);
-            int nr = 0;
-            for (int k = 0; k < i; k++) if (!e.saetze.get(k).aufwaermen) nr++;
-            if (!l.isEmpty()) return l.get(Math.min(nr, l.size() - 1));
-        }
-        if (i > 0) {
-            Daten.Satz vor = e.saetze.get(i - 1);
+        List<Daten.Satz> l = gleicheArt(letztes, s.aufwaermen);
+        if (!l.isEmpty()) return l.get(Math.min(nummerGleicherArt(e, i), l.size() - 1));
+        // Vorheriger Satz derselben Art
+        for (int k = i - 1; k >= 0; k--) {
+            Daten.Satz vor = e.saetze.get(k);
+            if (vor.aufwaermen != s.aufwaermen) continue;
             if (vor.hatWerte(u.art)) return vor;
+            break;
+        }
+        if (s.aufwaermen) {
+            // Aufwärmen ohne Vorlage: etwa das halbe Arbeitsgewicht (auf 2,5 kg gerundet)
+            for (int k = 0; k < e.saetze.size(); k++) {
+                if (e.saetze.get(k).aufwaermen) continue;
+                Daten.Satz arbeit = e.saetze.get(k).hatWerte(u.art) ? e.saetze.get(k) : vorschlag(e, u, k, letztes);
+                if (arbeit == null) return null;
+                Daten.Satz v = new Daten.Satz();
+                if (Daten.KRAFT.equals(u.art) && arbeit.kg != null) v.kg = Math.round(arbeit.kg * 0.5 / 2.5) * 2.5;
+                v.wdh = arbeit.wdh;
+                v.sek = arbeit.sek;
+                return v;
+            }
+            return null;
         }
         // Aus dem Ziel des Plans, z. B. „8–12“ → 8 Wdh., „45 s“ → 45 Sek.
         if (!e.ziel.isEmpty()) {
@@ -651,14 +765,202 @@ final class TrainingAnsicht {
         return null;
     }
 
+    // ------------------------------------------------------------------ Werte weitergeben
+
+    /** Wert eines Feldes als Zahl (erstes = kg bzw. Minuten, zweites = Wdh., Sek. bzw. km) */
+    private static Double wert(Daten.Satz s, String art, boolean erstes) {
+        switch (art) {
+            case Daten.CARDIO:
+                return erstes ? s.min : s.km;
+            case Daten.HALTEN:
+                return erstes ? s.kg : (s.sek == null ? null : s.sek.doubleValue());
+            default:
+                return erstes ? s.kg : (s.wdh == null ? null : s.wdh.doubleValue());
+        }
+    }
+
+    private static boolean gleich(Double x, Double y) {
+        return x != null && y != null && Math.abs(x - y) < 0.001;
+    }
+
+    /** Setzt einen Wert in einen anderen Satz (und sein Eingabefeld), ohne ihn weiterzugeben. */
+    private void feldSetzen(Daten.Satz x, String art, boolean erstes, Double v) {
+        String txt = v == null ? "" : (erstes || Daten.CARDIO.equals(art) ? Fmt.feld(v) : String.valueOf(Math.round(v)));
+        SatzFelder f = felder.get(x);
+        if (f == null) {
+            feldUebernehmen(x, art, erstes, txt);
+            return;
+        }
+        intern = true;
+        try {
+            (erstes ? f.f1 : f.f2).setText(txt);
+        } finally {
+            intern = false;
+        }
+    }
+
+    /**
+     * Beim Tippen: Der neue Wert wandert in die folgenden, noch offenen Sätze derselben Art –
+     * Gewicht in leere Sätze und in Sätze, die den alten Wert hatten; Wiederholungen nur in Sätze,
+     * die vorher automatisch denselben Wert bekommen hatten. Von Hand eingetippte Werte bleiben immer.
+     */
+    private void weitergeben(Daten.Eintrag e, Daten.Uebung u, Daten.Satz s, boolean erstes, Double alt) {
+        Double neu = wert(s, u.art, erstes);
+        if (neu == null || gleich(neu, alt)) return;
+        Set<Daten.Satz> vonHand = erstes ? VON_HAND_1 : VON_HAND_2;
+        int start = e.saetze.indexOf(s);
+        if (start < 0) return;
+        for (int k = start + 1; k < e.saetze.size(); k++) {
+            Daten.Satz x = e.saetze.get(k);
+            if (x.fertig || x.aufwaermen != s.aufwaermen || vonHand.contains(x)) continue;
+            Double xv = wert(x, u.art, erstes);
+            boolean ersetzen = erstes ? (xv == null || gleich(xv, alt)) : (alt != null && gleich(xv, alt));
+            if (ersetzen) feldSetzen(x, u.art, erstes, neu);
+        }
+    }
+
+    /**
+     * Nach dem Abhaken: Wurden weniger Wiederholungen (bzw. Sekunden) geschafft als für die
+     * nächsten Sätze vorgesehen, werden diese gleich auf den geschafften Wert gesenkt.
+     */
+    private void wiederholungenAnpassen(Daten.Eintrag e, Daten.Uebung u, Daten.Satz s) {
+        if (Daten.CARDIO.equals(u.art)) return;
+        Double geschafft = wert(s, u.art, false);
+        if (geschafft == null) return;
+        int start = e.saetze.indexOf(s);
+        if (start < 0) return;
+        for (int k = start + 1; k < e.saetze.size(); k++) {
+            Daten.Satz x = e.saetze.get(k);
+            if (x.fertig || x.aufwaermen != s.aufwaermen || VON_HAND_2.contains(x)) continue;
+            Double geplant = wert(x, u.art, false);
+            if (geplant == null) {
+                SatzFelder f = felder.get(x);
+                if (f != null && f.f2.getHint() != null) geplant = Fmt.zahl(f.f2.getHint().toString());
+            }
+            if (geplant == null || geschafft < geplant - 0.001) feldSetzen(x, u.art, false, geschafft);
+        }
+    }
+
+    /**
+     * Sätze für eine Übung anlegen: erst die Aufwärmsätze, dann die Arbeitssätze.
+     * Der Griff kommt aus dem Plan, sonst vom letzten Mal.
+     */
+    static void saetzeAnlegen(Daten d, Daten.Eintrag e, int arbeit, int aufwaermen, String griff) {
+        Daten.Eintrag letztes = Statistik.letztes(d, e.uebungId, null);
+        List<Daten.Satz> la = gleicheArt(letztes, true), lw = gleicheArt(letztes, false);
+        boolean ausPlan = griff != null && !griff.isEmpty();
+        for (int i = 0; i < Math.max(0, aufwaermen); i++) {
+            Daten.Satz s = new Daten.Satz();
+            s.aufwaermen = true;
+            if (ausPlan) s.griff = griff;
+            else if (!la.isEmpty()) s.griff = la.get(Math.min(i, la.size() - 1)).griff;
+            else if (!lw.isEmpty()) s.griff = lw.get(0).griff;
+            e.saetze.add(s);
+        }
+        for (int i = 0; i < Math.max(1, arbeit); i++) {
+            Daten.Satz s = new Daten.Satz();
+            if (ausPlan) s.griff = griff;
+            else if (!lw.isEmpty()) s.griff = lw.get(Math.min(i, lw.size() - 1)).griff;
+            e.saetze.add(s);
+        }
+    }
+
+    /** Griffe zur Auswahl: die festen plus alle selbst eingegebenen */
+    private List<String> griffListe() {
+        List<String> l = new ArrayList<>();
+        Collections.addAll(l, Katalog.GRIFFE);
+        List<Daten.Training> alle = new ArrayList<>(d.trainings);
+        if (d.aktiv != null) alle.add(d.aktiv);
+        for (Daten.Training x : alle) for (Daten.Eintrag e : x.eintraege) for (Daten.Satz s : e.saetze) {
+            if (s.griff != null && !l.contains(s.griff)) l.add(s.griff);
+        }
+        for (Daten.Plan p : d.plaene) for (Daten.PlanTag tg : p.tage) for (Daten.PlanUebung pu : tg.uebungen) {
+            if (pu.griff != null && !pu.griff.isEmpty() && !l.contains(pu.griff)) l.add(pu.griff);
+        }
+        return l;
+    }
+
+    /** Auswahlmenü für den Griff eines Satzes. Der Griff wird in die folgenden offenen Sätze übernommen. */
+    private void griffWaehlen(View anker, Daten.Eintrag e, int i) {
+        final Daten.Satz s = e.saetze.get(i);
+        final List<String> griffe = griffListe();
+        android.widget.PopupMenu m = new android.widget.PopupMenu(a, anker);
+        for (int k = 0; k < griffe.size(); k++) {
+            android.view.MenuItem it = m.getMenu().add(0, k, k, griffe.get(k));
+            it.setCheckable(true);
+            it.setChecked(griffe.get(k).equals(s.griff));
+        }
+        m.getMenu().add(0, 1000, 1000, "Eigener Griff …");
+        if (s.griff != null) m.getMenu().add(0, 1001, 1001, "Kein Griff");
+        m.setOnMenuItemClickListener(it -> {
+            int id = it.getItemId();
+            if (id == 1000) {
+                TabPlaene.textFragen(a, "Eigener Griff", s.griff == null ? "" : s.griff, n -> griffSetzen(e, s, n));
+            } else {
+                griffSetzen(e, s, id == 1001 ? null : griffe.get(id));
+            }
+            return true;
+        });
+        m.show();
+    }
+
+    private void griffSetzen(Daten.Eintrag e, Daten.Satz s, String neu) {
+        String alt = s.griff;
+        s.griff = neu;
+        int start = e.saetze.indexOf(s);
+        for (int k = start + 1; k < e.saetze.size(); k++) {
+            Daten.Satz x = e.saetze.get(k);
+            if (x.fertig) continue;
+            if (x.griff == null || x.griff.equals(alt)) x.griff = neu;
+        }
+        speichern();
+        a.neuZeichnen();
+    }
+
+    /** Auswahlmenü: dieselbe Übung mit anderem Gerät/anderer Variante (Sätze bleiben). */
+    private void varianteWaehlen(View anker, Daten.Eintrag e, List<Katalog.Variante> familie) {
+        android.widget.PopupMenu m = new android.widget.PopupMenu(a, anker);
+        for (int k = 0; k < familie.size(); k++) {
+            android.view.MenuItem it = m.getMenu().add(0, k, k, familie.get(k).name);
+            it.setCheckable(true);
+            it.setChecked(familie.get(k).id.equals(e.uebungId));
+        }
+        m.setOnMenuItemClickListener(it -> {
+            Katalog.Variante v = familie.get(it.getItemId());
+            if (v.id.equals(e.uebungId)) return true;
+            Runnable wechseln = () -> {
+                e.uebungId = v.id;
+                speichern();
+                a.neuZeichnen();
+            };
+            if (e.fertigeSaetze() > 0) {
+                new AlertDialog.Builder(a)
+                        .setTitle("Zu „" + d.uebung(v.id).name + "“ wechseln?")
+                        .setMessage("Die schon erledigten Sätze zählen dann auch für diese Variante.")
+                        .setPositiveButton("Wechseln", (dlg, w) -> wechseln.run())
+                        .setNegativeButton("Abbrechen", null)
+                        .show();
+            } else {
+                wechseln.run();
+            }
+            return true;
+        });
+        m.show();
+    }
+
     // ------------------------------------------------------------------ Menüs
 
-    private void satzMenue(Daten.Eintrag e, int i) {
+    private void satzMenue(View anker, Daten.Eintrag e, int i) {
         Daten.Satz s = e.saetze.get(i);
-        String[] punkte = {s.aufwaermen ? "Als normalen Satz zählen" : "Als Aufwärmsatz markieren", "Satz löschen"};
+        String[] punkte = {s.aufwaermen ? "Als normalen Satz zählen" : "Als Aufwärmsatz markieren",
+                s.griff == null ? "Griff wählen" : "Griff ändern (" + s.griff + ")", "Satz löschen"};
         new AlertDialog.Builder(a)
-                .setTitle("Satz " + (i + 1))
+                .setTitle(s.aufwaermen ? "Aufwärmsatz" : "Satz " + (nummerGleicherArt(e, i) + 1))
                 .setItems(punkte, (dlg, w) -> {
+                    if (w == 1) {
+                        griffWaehlen(anker, e, i);
+                        return;
+                    }
                     if (w == 0) s.aufwaermen = !s.aufwaermen;
                     else e.saetze.remove(i);
                     speichern();
